@@ -1,5 +1,4 @@
-import gsap from 'gsap';
-import React, { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
 import aboutImage from '../assets/Images/pfp-display.jpg';
@@ -13,9 +12,6 @@ import meadowFootbridge from '../assets/ArchivePhotos/meadow-footbridge.jpg';
 import meadowTrail from '../assets/ArchivePhotos/fenced-trail.jpg';
 import meadowTrees from '../assets/ArchivePhotos/meadow-trees.jpg';
 import railwayCurve from '../assets/ArchivePhotos/railway-curve.jpg';
-import filmPortrait from '../assets/Images/1-about-refresh.webp';
-import filmDetail from '../assets/Images/5.webp';
-import filmWindow from '../assets/Images/9.webp';
 import routes from '../content/routes.json';
 
 const baseUrl = 'https://jackmillermedia.com';
@@ -25,7 +21,6 @@ const imageUrls = {
   home: `${baseUrl}${homeImage}`,
   photos: `${baseUrl}${leafyPath}`,
   animals: `${baseUrl}/photo-collections/animals/swan-arrival.jpg`,
-  movieMood: `${baseUrl}${filmPortrait}`,
   about: `${baseUrl}${aboutImage}`,
   darkEchoes:
     'https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/b1a98a9e-5388-48c8-9f0a-cc41b0629c9a/id-preview-f00ed6c4--1b03e5be-bf52-4353-ac5f-a9644330d088.lovable.app-1783284438803.png',
@@ -57,11 +52,11 @@ const animalImages = [
   height: 2268,
 }));
 
-const movieImages = [
-  [filmPortrait, 'Cinematic portrait from a Jack Miller film project', 1920, 2880],
-  [filmWindow, 'Moody window-lit frame from a Jack Miller film project', 1280, 1920],
-  [filmDetail, 'Cinematic production detail photographed for a Jack Miller film project', 1920, 2880],
-].map(([url, alt, width, height]) => ({ url: `${baseUrl}${url}`, alt, width, height }));
+const photosByRoute = {
+  '/photos': [...galleryImages, ...animalImages],
+  '/photos/countryside': galleryImages,
+  '/photos/animals': animalImages,
+};
 
 const upsertMeta = (attribute, key, content) => {
   let element = document.head.querySelector(`meta[${attribute}="${key}"]`);
@@ -107,13 +102,7 @@ const buildSchema = (route, canonical, image) => {
     };
   }
   if (route.path === '/about') pageNode.mainEntity = { '@id': personId };
-  const associatedImages = route.path === '/photos' || route.path === '/photos/countryside'
-    ? galleryImages
-    : route.path === '/photos/animals'
-      ? animalImages
-      : route.path === '/photos/movies'
-        ? movieImages
-        : null;
+  const associatedImages = photosByRoute[route.path];
 
   if (associatedImages) {
     pageNode.associatedMedia = associatedImages.map((galleryImage) => ({
@@ -257,53 +246,17 @@ const syncRouteSeo = (pathname) => {
 };
 
 const RouteEffects = () => {
-  const { pathname } = useLocation();
-  const wipeRef = useRef(null);
-  const firstRoute = useRef(true);
+  const { pathname, key, hash } = useLocation();
 
   useLayoutEffect(() => {
     syncRouteSeo(pathname);
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-
-    if (firstRoute.current) {
-      firstRoute.current = false;
-      return undefined;
-    }
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-
-    const stripes = wipeRef.current?.children;
-    if (!stripes?.length) return undefined;
-
-    if (typeof gsap.timeline !== 'function') return undefined;
-    const timeline = gsap.timeline();
-    timeline
-      .set(wipeRef.current, { visibility: 'visible' })
-      .fromTo(stripes, { scaleY: 0, transformOrigin: 'bottom' }, {
-        scaleY: 1,
-        duration: 0.18,
-        stagger: 0.035,
-        ease: 'power3.in',
-      })
-      .to(stripes, {
-        scaleY: 0,
-        transformOrigin: 'top',
-        duration: 0.22,
-        stagger: 0.035,
-        ease: 'power3.out',
-      })
-      .set(wipeRef.current, { visibility: 'hidden' });
-
-    return () => timeline.kill();
   }, [pathname]);
 
-  return (
-    <div className="route-wipe" ref={wipeRef} aria-hidden="true">
-      <span />
-      <span />
-      <span />
-    </div>
-  );
+  useLayoutEffect(() => {
+    if (!hash) window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [pathname, key, hash]);
+
+  return null;
 };
 
 export default RouteEffects;

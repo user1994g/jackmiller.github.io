@@ -2,65 +2,85 @@ import { createGlobalStyle } from 'styled-components';
 
 const GlobalStyles = createGlobalStyle`
   :root {
-    --ink: #0b0a0f;
-    --ink-soft: #1c1924;
-    --ink-muted: #34303d;
-    --paper: #f5f0e6;
-    --paper-soft: #e4dccf;
-    --paper-bright: #fffaf0;
-    --violet: #4c3bee;
-    --violet-dark: #3425c7;
-    --poppy: #ff5c35;
-    --acid: #d6ff67;
-    --stone: #bdb6aa;
-    --signal: var(--poppy);
-    --line: rgba(11, 10, 15, 0.2);
-    --line-light: rgba(245, 240, 230, 0.22);
+    --folio-ink: #151714;
+    --folio-surface: #282a27;
+    --folio-paper: #f8f8f6;
+    --folio-muted: #c2c3bc;
+    --folio-accent: #ff795e;
+    --folio-on-accent: #151714;
+    --folio-line: rgba(244, 244, 237, 0.25);
+    --folio-paper-muted: #575955;
+    --folio-paper-line: rgba(21, 23, 20, 0.25);
+    --folio-paper-accent: #ac301c;
+    --folio-paper-accent-hover: #782412;
+    --folio-paper-soft: #e6e6df;
+    --folio-paper-bright: #fff;
     --content-max: 1440px;
     --reading-max: 72ch;
     --gutter: clamp(1rem, 3.6vw, 3rem);
     --section-gap: clamp(5rem, 11vw, 10rem);
     --nav-height: 4.5rem;
     --notch: polygon(0 0, calc(100% - 1.15rem) 0, 100% 1.15rem, 100% 100%, 1.15rem 100%, 0 calc(100% - 1.15rem));
-    --font-display: 'Syne', 'Arial Black', sans-serif;
-    --font-body: 'Instrument Sans', 'Segoe UI', sans-serif;
-    --font-serif: 'Fraunces', Georgia, serif;
+    --font-display: var(--font-body);
+    --font-body: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --font-serif: 'Bodoni', Georgia, serif;
+    --font-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  }
+
+  /* Resolve the legacy aliases on body as well as :root, so dated and
+     manually selected editions inherit the same palette on every route. */
+  :root, body {
+    --ink: var(--folio-ink);
+    --ink-soft: var(--folio-surface);
+    --ink-muted: var(--folio-paper-muted);
+    --paper: var(--folio-paper);
+    --paper-soft: var(--folio-paper-soft);
+    --paper-bright: var(--folio-paper-bright);
+    --violet: var(--folio-paper-accent);
+    --violet-dark: var(--folio-paper-accent-hover);
+    --poppy: var(--folio-accent);
+    --acid: var(--folio-accent);
+    --stone: var(--folio-muted);
+    --signal: var(--folio-accent);
+    --line: var(--folio-paper-line);
+    --line-light: var(--folio-line);
   }
 
   body.season-halloween {
-    --paper: #f3eadc;
-    --paper-soft: #ded2c2;
-    --paper-bright: #fff7e9;
-    --violet: #7031c8;
-    --violet-dark: #401779;
-    --poppy: #ff7b24;
-    --acid: #ccf36a;
-    --stone: #c1b2a3;
+    --folio-ink: #17121c;
+    --folio-surface: #2d2135;
+    --folio-paper: #f3eadc;
+    --folio-paper-soft: #ded2c2;
+    --folio-paper-bright: #fff7e9;
+    --folio-paper-accent: #62318b;
+    --folio-paper-accent-hover: #401779;
+    --folio-accent: #ff873f;
+    --folio-muted: #c6b6aa;
   }
 
   body.season-christmas {
-    --paper: #f5efe0;
-    --paper-soft: #e4d7bb;
-    --paper-bright: #fffbef;
-    --violet: #9f2638;
-    --violet-dark: #742033;
-    --poppy: #c83b48;
-    --acid: #f2cd83;
-    --stone: #c9c8ad;
+    --folio-ink: #102921;
+    --folio-surface: #1b3a2f;
+    --folio-paper: #f5efe0;
+    --folio-paper-soft: #e4d7bb;
+    --folio-paper-bright: #fffbef;
+    --folio-paper-accent: #9f2638;
+    --folio-paper-accent-hover: #742033;
+    --folio-accent: #f2cd83;
+    --folio-muted: #c9c8ad;
   }
 
   body.season-birthday {
-    --ink: #322c36;
-    --ink-soft: #403741;
-    --ink-muted: #605363;
-    --paper: #fff2dc;
-    --paper-soft: #e6dccb;
-    --paper-bright: #fffaf0;
-    --violet: #67529c;
-    --violet-dark: #4f3d7d;
-    --poppy: #ad503a;
-    --acid: #f5d88c;
-    --stone: #cbbfae;
+    --folio-ink: #322c36;
+    --folio-surface: #473c49;
+    --folio-paper-muted: #605363;
+    --folio-paper: #fff2dc;
+    --folio-paper-soft: #e6dccb;
+    --folio-paper-bright: #fffaf0;
+    --folio-paper-accent: #67529c;
+    --folio-paper-accent-hover: #4f3d7d;
+    --folio-accent: #e5bee2;
+    --folio-muted: #d1c4bf;
   }
 
   *,
@@ -74,8 +94,8 @@ const GlobalStyles = createGlobalStyle`
   html {
     min-width: 320px;
     scroll-padding-top: calc(var(--nav-height) + 1rem);
-    scroll-behavior: smooth;
-    background: var(--ink);
+    scroll-behavior: auto;
+    background: var(--paper);
   }
 
   html,
@@ -107,14 +127,9 @@ const GlobalStyles = createGlobalStyle`
     display: none;
   }
 
-  body.has-custom-cursor,
-  body.has-custom-cursor * {
-    cursor: none !important;
-  }
-
   ::selection {
-    color: var(--paper-bright);
-    background: var(--violet);
+    color: var(--folio-on-accent);
+    background: var(--folio-accent);
   }
 
   h1,
@@ -161,7 +176,7 @@ const GlobalStyles = createGlobalStyle`
   }
 
   :focus-visible {
-    outline: 3px solid var(--violet);
+    outline: 2px solid currentColor;
     outline-offset: 4px;
   }
 
@@ -175,13 +190,10 @@ const GlobalStyles = createGlobalStyle`
     left: 0.75rem;
     z-index: 10000;
     padding: 0.72rem 1rem;
-    clip-path: var(--notch);
     color: var(--paper-bright);
     background: var(--violet);
-    font-size: 0.78rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 1rem;
+    font-weight: 500;
     transform: translateY(-180%);
     transition: transform 0.2s ease;
   }

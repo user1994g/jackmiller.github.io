@@ -37,7 +37,7 @@ const animalPhotos = [
   {
     src: publicAsset('/photo-collections/animals/swan-arrival.jpg'),
     title: 'Arrival',
-    note: 'First sighting',
+    note: '1/190 s · f/2.8 · ISO 50',
     alt: 'White swan arriving across calm water beside green reeds',
     tilt: '-0.8deg',
     width: 4032,
@@ -46,7 +46,7 @@ const animalPhotos = [
   {
     src: publicAsset('/photo-collections/animals/swan-through-reeds.jpg'),
     title: 'Through the Reeds',
-    note: 'Quiet movement',
+    note: '1/155 s · f/2.8 · ISO 50',
     alt: 'White swan moving through reflected reeds on a country pond',
     tilt: '0.7deg',
     width: 4032,
@@ -55,7 +55,7 @@ const animalPhotos = [
   {
     src: publicAsset('/photo-collections/animals/swan-reflection-close.jpg'),
     title: 'Double Take',
-    note: 'Water portrait',
+    note: '1/157 s · f/2.8 · ISO 50',
     alt: 'Close wildlife portrait of a swan and its reflection in the water',
     tilt: '-0.4deg',
     width: 4032,
@@ -64,7 +64,7 @@ const animalPhotos = [
   {
     src: publicAsset('/photo-collections/animals/swan-drift.jpg'),
     title: 'Drift',
-    note: 'Last frame',
+    note: '1/157 s · f/2.8 · ISO 50',
     alt: 'A swan drifting across dark water at the edge of a reed bed',
     tilt: '0.9deg',
     width: 4032,

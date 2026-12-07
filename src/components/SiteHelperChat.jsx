@@ -1,95 +1,32 @@
-import { AnimatePresence, motion } from 'framer-motion';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import styled, { keyframes } from 'styled-components';
+import styled from 'styled-components';
 
-const pulse = keyframes`
-  0%,
-  100% {
-    box-shadow: 6px 6px 0 var(--poppy), 0 0 0 0 rgba(76, 59, 238, 0.28);
-  }
-
-  50% {
-    box-shadow: 4px 4px 0 var(--poppy), 0 0 0 8px rgba(76, 59, 238, 0);
-  }
-`;
-
-const Root = styled.div`
-  position: fixed;
-  inset: auto 0 0 0;
-  z-index: 9999;
-  pointer-events: none;
-`;
-
-const ToggleButton = styled.button`
+const ChatPanel = styled.section`
   pointer-events: auto;
   position: fixed;
   right: 1rem;
   right: max(1rem, env(safe-area-inset-right, 0px));
-  bottom: 1rem;
-  bottom: max(1rem, env(safe-area-inset-bottom, 0px));
-  min-width: 3.15rem;
-  height: 3.15rem;
-  padding: 0 0.8rem;
-  border: 2px solid var(--ink);
-  clip-path: var(--notch);
-  background: var(--violet);
-  color: var(--paper-bright);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-  animation: ${pulse} 2.4s ease-in-out infinite;
-  box-shadow: 6px 6px 0 var(--poppy);
-  transition: transform 0.18s ease, border-color 0.18s ease;
-
-  &:hover,
-  &:focus-visible {
-    transform: translateY(-2px);
-    background: var(--ink);
-  }
-`;
-
-const ChatIcon = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.15rem;
-  height: 1.15rem;
-
-  svg {
-    width: 100%;
-    height: 100%;
-  }
-`;
-
-const ChatPanel = styled(motion.section)`
-  pointer-events: auto;
-  position: fixed;
-  right: 1rem;
-  right: max(1rem, env(safe-area-inset-right, 0px));
-  bottom: calc(max(1rem, env(safe-area-inset-bottom, 0px)) + 3.55rem);
+  top: calc(var(--nav-height) + env(safe-area-inset-top, 0px));
   width: min(23rem, calc(100vw - 2rem));
   max-height: min(70vh, 34rem);
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  gap: 0.6rem;
-  padding: 0.72rem;
-  transform-origin: bottom right;
-  border: 2px solid var(--ink);
-  clip-path: var(--notch);
+  grid-template-rows: auto minmax(4rem, 1fr) auto auto;
+  gap: 0.85rem;
+  padding: 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: min(calc(100dvh - var(--nav-height) - 2rem), 34rem);
+  border: 1px solid var(--folio-paper-line);
   color: var(--ink);
   background: var(--paper-bright);
-  box-shadow: 9px 9px 0 var(--poppy);
+  box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.25);
 
   @media (max-width: 42em) {
     right: 0.75rem;
     right: max(0.75rem, env(safe-area-inset-right, 0px));
-    bottom: calc(max(0.75rem, env(safe-area-inset-bottom, 0px)) + 3.55rem);
+    top: calc(var(--nav-height) + env(safe-area-inset-top, 0px));
     width: min(22rem, calc(100vw - 1.5rem));
-    max-height: 74vh;
   }
 `;
 
@@ -101,15 +38,14 @@ const Header = styled.div`
 
   h3 {
     margin: 0;
-    font-size: 0.82rem;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+    font-size: 1.25rem;
+    letter-spacing: -0.04em;
     color: var(--ink);
   }
 
   p {
     margin: 0.22rem 0 0;
-    font-size: 0.72rem;
+    font-size: 0.875rem;
     color: var(--ink-muted);
   }
 `;
@@ -151,10 +87,10 @@ const Messages = styled.div`
 const Bubble = styled.div`
   width: fit-content;
   max-width: 90%;
-  border-radius: 10px;
+  border-radius: 0.25rem;
   padding: 0.52rem 0.62rem;
   line-height: 1.45;
-  font-size: 0.78rem;
+  font-size: 0.9375rem;
 
   ${({ $role }) => ($role === 'user'
     ? `
@@ -183,15 +119,13 @@ const Chip = styled.button`
   padding: 0.3rem 0.55rem;
   background: transparent;
   color: var(--ink);
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
   cursor: pointer;
 
   &:hover,
   &:focus-visible {
-    color: var(--paper-bright);
-    background: var(--poppy);
+    color: var(--folio-on-accent);
+    background: var(--folio-accent);
   }
 `;
 
@@ -615,17 +549,15 @@ const pageLabelByPath = (pathname) => {
   return 'Home';
 };
 
-const SiteHelperChat = () => {
+const SiteHelperChat = ({ open, close }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [messages, setMessages] = useState(initialMessages);
   const [pendingIntent, setPendingIntent] = useState(null);
 
   const scrollAnchorRef = useRef(null);
-  const panelId = useMemo(() => 'site-helper-panel', []);
 
   const appendMessage = (role, text) => {
     setMessages((prev) => [
@@ -762,83 +694,45 @@ const SiteHelperChat = () => {
       return;
     }
 
-    scrollAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const list = scrollAnchorRef.current?.parentElement;
+    if (list) list.scrollTop = list.scrollHeight;
   }, [messages, open]);
 
+  if (!open) return null;
   return (
-    <Root data-site-helper="true">
-      <AnimatePresence>
-        {open && (
-          <ChatPanel
-            id={panelId}
-            aria-label="Site helper chat"
-            initial={{ opacity: 0, y: 12, x: 8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, x: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, x: 8, scale: 0.98 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <Header>
-              <div>
-                <h3>Site Helper</h3>
-                <p>Smarter local guide for navigation and finding work</p>
-              </div>
-              <CloseButton type="button" onClick={() => setOpen(false)}>Close</CloseButton>
-            </Header>
+    <ChatPanel id="site-helper-panel" aria-label="Site helper chat">
+      <Header>
+        <div>
+          <h3>Site Helper</h3>
+          <p>Find a film, a photo or a page.</p>
+        </div>
+        <CloseButton type="button" onClick={close}>Close</CloseButton>
+      </Header>
 
-            <Messages>
-              {messages.map((message) => (
-                <Bubble key={message.id} $role={message.role}>{message.text}</Bubble>
-              ))}
-              <div ref={scrollAnchorRef} />
-            </Messages>
+      <Messages role="log" aria-label="Conversation">
+        {messages.map((message) => (
+          <Bubble key={message.id} $role={message.role}>{message.text}</Bubble>
+        ))}
+        <div ref={scrollAnchorRef} />
+      </Messages>
 
-            <QuickActions>
-              {quickPrompts.map((prompt) => (
-                <Chip key={prompt} type="button" onClick={() => handleQuickPrompt(prompt)}>{prompt}</Chip>
-              ))}
-            </QuickActions>
+      <QuickActions>
+        {quickPrompts.map((prompt) => (
+          <Chip key={prompt} type="button" onClick={() => handleQuickPrompt(prompt)}>{prompt}</Chip>
+        ))}
+      </QuickActions>
 
-            <InputForm onSubmit={handleSubmit} role="search" aria-label="Ask site helper">
-              <Input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Try: show me the Level 2 film"
-                aria-label="Find something on site"
-              />
-              <Send type="submit">Send</Send>
-            </InputForm>
-          </ChatPanel>
-        )}
-      </AnimatePresence>
-
-      <ToggleButton
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        aria-controls={panelId}
-        aria-expanded={open}
-        aria-label={open ? 'Close site helper' : 'Open site helper'}
-      >
-        <span style={{ display: 'grid', placeItems: 'center', gap: '0.08rem', lineHeight: 1 }}>
-          <ChatIcon aria-hidden="true">
-            <svg viewBox="0 0 24 24" focusable="false">
-              <path
-                d="M4 5.5C4 4.12 5.12 3 6.5 3h11C18.88 3 20 4.12 20 5.5v7C20 11.88 18.88 13 17.5 13H10l-4.6 4.2c-.64.58-1.67.13-1.67-.74V5.5Z"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="8.5" cy="8.6" r="1" fill="currentColor" />
-              <circle cx="12" cy="8.6" r="1" fill="currentColor" />
-              <circle cx="15.5" cy="8.6" r="1" fill="currentColor" />
-            </svg>
-          </ChatIcon>
-          <span style={{ fontSize: '0.52rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Site Helper</span>
-        </span>
-      </ToggleButton>
-    </Root>
+      <InputForm onSubmit={handleSubmit} role="search" aria-label="Ask site helper">
+        <Input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Try: show me the Level 2 film"
+          aria-label="Find something on site"
+        />
+        <Send type="submit">Send</Send>
+      </InputForm>
+    </ChatPanel>
   );
 };
 

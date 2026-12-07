@@ -1,7 +1,7 @@
 import React from 'react';
 
-import Navbar from '../components/Navbar';
 import usePageSeo from '../hooks/usePageSeo';
+import { Interior, Opening } from './InteriorLayout';
 
 const policyCopy = {
   privacy: {
@@ -102,39 +102,31 @@ const PolicyPage = ({ variant = 'privacy' }) => {
   });
 
   return (
-    <>
-      <Navbar />
-      <main id="main-content" className="reading-page" role="main">
-        <div className="studio-wrap reading-layout">
-          <aside className="reading-layout__rail">
-            <span>Jack Miller Media</span>
-            <nav aria-label={`${page.title} sections`}>
-              {page.sections.map((section, index) => (
-                <a key={section.heading} href={`#${toId(section.heading)}`}>
-                  <span>{String(index + 1).padStart(2, '0')}</span>
-                  <span>{section.heading}</span>
-                </a>
-              ))}
-            </nav>
-          </aside>
-
-          <article className="reading-article">
-            <span className="tape-label">Jack Miller Media</span>
-            <h1>{page.title}</h1>
-            <p className="reading-article__intro">{page.intro}</p>
-
+    <Interior className="edition-policy">
+      <Opening title={page.title} label="Site information">
+        <p>Last updated: {page.updated}</p>
+      </Opening>
+      <div className="edition-reading studio-wrap">
+        <aside className="edition-index">
+          <h2 className="edition-label">Contents</h2>
+          <nav aria-label={`${page.title} sections`}>
             {page.sections.map((section) => (
-              <section className="reading-section" id={toId(section.heading)} key={section.heading}>
-                <h2>{section.heading}</h2>
-                <p>{section.body}</p>
-              </section>
+              <a key={section.heading} href={`#${toId(section.heading)}`}>{section.heading}</a>
             ))}
+          </nav>
+        </aside>
 
-            <p className="reading-updated">Last updated: {page.updated}</p>
-          </article>
-        </div>
-      </main>
-    </>
+        <article className="edition-reading__text">
+          <p className="edition-reading__lead">{page.intro}</p>
+          {page.sections.map((section) => (
+            <section id={toId(section.heading)} key={section.heading}>
+              <h2>{section.heading}</h2>
+              <p>{section.body}</p>
+            </section>
+          ))}
+        </article>
+      </div>
+    </Interior>
   );
 };
 

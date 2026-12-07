@@ -1,53 +1,34 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import ImageLightbox from '../components/ImageLightbox';
 import galleryPhotos from '../content/gallery';
-import useStudioMotion from '../hooks/useStudioMotion';
 
-const Shop = ({ fullPage = false }) => {
+const Shop = () => {
   const [activeIndex, setActiveIndex] = useState(null);
-  const sectionRef = useRef(null);
-  useStudioMotion(sectionRef);
+
+  const renderPhoto = (photo, index) => (
+    <figure key={photo.title}>
+      <button type="button" aria-label={`Open ${photo.title}`} onClick={() => setActiveIndex(index)}>
+        <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} loading="lazy" decoding="async" />
+      </button>
+      <figcaption>{photo.title}<span>{photo.note}</span></figcaption>
+    </figure>
+  );
 
   return (
-    <section className="contact-sheet" id="photos" ref={sectionRef} aria-labelledby={fullPage ? 'photos-gallery-title' : 'gallery-title'}>
-      <div className="studio-wrap">
-        <header className="contact-sheet__header" data-reveal>
-          <div>
-            <span className="tape-label">Contact sheet · 01—10</span>
-            <h2 id={fullPage ? 'photos-gallery-title' : 'gallery-title'}>{fullPage ? 'The full contact sheet' : 'Visual Narratives'}</h2>
-          </div>
-          <div>
-            <p className="studio-copy">An original countryside sequence built around paths, quiet water, spring light, and the moment just before something changes.</p>
-            {!fullPage ? <Link className="studio-link-button studio-button--ghost" to="/photos">Open full gallery <span aria-hidden="true">↗</span></Link> : null}
-          </div>
-        </header>
-
-        <div className="contact-sheet__grid" data-stagger>
-          {galleryPhotos.map((photo, index) => (
-            <article
-              className="photo-print"
-              key={photo.title}
-              style={{ '--tilt': photo.tilt }}
-            >
-              <button type="button" aria-label={`Open ${photo.title}`} onClick={() => setActiveIndex(index)}>
-                <figure>
-                  <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} loading="lazy" decoding="async" />
-                  <figcaption><span>{String(index + 1).padStart(2, '0')} · {photo.title}</span><span>{photo.note}</span></figcaption>
-                </figure>
-              </button>
-            </article>
-          ))}
-        </div>
+    <section className="edition-stills studio-wrap" id="photos" aria-labelledby="gallery-title">
+      <header className="edition-heading">
+        <h2 id="gallery-title">Country walks</h2>
+        <p>Photographs from the English countryside.</p>
+      </header>
+      <div className="edition-stills__spread">
+        {[1, 5, 4].map(i => renderPhoto(galleryPhotos[i], i))}
+        <Link className="edition-link" to="/photos">View my photographs</Link>
       </div>
-      {activeIndex !== null ? (
-        <ImageLightbox
-          images={galleryPhotos}
-          initialIndex={activeIndex}
-          onClose={() => setActiveIndex(null)}
-        />
-      ) : null}
+      {activeIndex !== null && (
+        <ImageLightbox images={galleryPhotos} initialIndex={activeIndex} onClose={() => setActiveIndex(null)} />
+      )}
     </section>
   );
 };

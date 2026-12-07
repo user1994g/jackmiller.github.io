@@ -1,31 +1,39 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
-import Navbar from '../components/Navbar';
 import usePageSeo from '../hooks/usePageSeo';
 import About from '../sections/About';
-import HeroButtons from '../sections/HeroButtons';
+import FilmProgramme from '../sections/FilmProgramme';
 import Home from '../sections/Home';
-import Marquee from '../sections/Marquee';
 import Shop from '../sections/Shop';
-import Stats from '../sections/Stats';
 
 const HomePage = () => {
+  const page = useRef(null);
   usePageSeo({
     url: 'https://jackmillermedia.com/',
   });
 
+  useEffect(() => {
+    if (!window.IntersectionObserver || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // The content starts visible. Add its one-time entrance as it crosses the viewport.
+    const observer = new IntersectionObserver(entries => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        target.classList.add('edition-in-view');
+        observer.unobserve(target);
+      }
+    }, { threshold: .12 });
+    page.current.querySelectorAll('.film-list > a, .edition-stills__spread figure, .edition-profile figure')
+      .forEach(item => observer.observe(item));
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <>
-      <Navbar />
-      <main id="main-content" className="App studio-page" role="main">
-        <Home />
-        <Stats />
-        <HeroButtons />
-        <About />
-        <Shop />
-        <Marquee />
-      </main>
-    </>
+    <main id="main-content" ref={page} className="App studio-page folio-home" role="main">
+      <Home />
+      <FilmProgramme />
+      <Shop />
+      <About />
+    </main>
   );
 };
 

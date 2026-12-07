@@ -7,6 +7,9 @@ import './styles/Studio.css';
 import './styles/Christmas.css';
 import './styles/Birthday.css';
 import './styles/VisitorPreferences.css';
+import './styles/PortfolioInteriors.css';
+import './styles/PortfolioHome.css';
+import './styles/AgencyProgramme.css';
 
 ReactDOM.render(
   <React.StrictMode>

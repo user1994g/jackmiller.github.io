@@ -1,11 +1,9 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from 'styled-components';
 
-import BackToTop from './components/BackToTop';
 import ClarityTracker from './components/ClarityTracker';
-import GrainLayer from './components/GrainLayer';
-import IntroSplash from './components/IntroSplash';
+import Navbar from './components/Navbar';
 import ScrollProgress from './components/ScrollProgress';
 import RouteEffects from './components/RouteEffects';
 import SeasonalTheme from './components/SeasonalTheme';
@@ -16,8 +14,6 @@ import HomePage from './pages/HomePage';
 import GlobalStyles from './styles/GlobalStyles';
 import { dark } from './styles/Themes';
 
-const SiteHelperChat = lazy(() => import('./components/SiteHelperChat'));
-const CustomCursor = lazy(() => import('./components/CustomCursor'));
 const WriteUpsPage = lazy(() => import('./pages/WriteUpsPage'));
 const PolicyPage = lazy(() => import('./pages/PolicyPage'));
 const UnderDevelopmentPage = lazy(() => import('./pages/UnderDevelopmentPage'));
@@ -30,47 +26,21 @@ const ContactPage = lazy(() => import('./pages/ContactPage'));
 
 const PageFallback = () => (
   <div className="route-fallback" role="status" aria-live="polite">
-    <span>Loading next frame…</span>
+    <span>Loading…</span>
   </div>
 );
 
 function App() {
-  const [deferredUiReady, setDeferredUiReady] = useState(false);
-  const [enableDesktopAura, setEnableDesktopAura] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') {
-      return undefined;
-    }
-
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
-    const hasTouchPoints = (window.navigator?.maxTouchPoints || 0) > 0;
-
-    setEnableDesktopAura(!prefersReducedMotion && !coarsePointer && !hasTouchPoints);
-
-    const enableDeferredUi = () => setDeferredUiReady(true);
-
-    if ('requestIdleCallback' in window) {
-      const id = window.requestIdleCallback(enableDeferredUi, { timeout: 1800 });
-      return () => window.cancelIdleCallback(id);
-    }
-
-    const timeout = window.setTimeout(enableDeferredUi, 900);
-    return () => window.clearTimeout(timeout);
-  }, []);
-
   return (
     <VisitorPreferencesProvider>
       <GlobalStyles />
       <SeasonalTheme />
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <ThemeProvider theme={dark}>
-        <GrainLayer />
-        <IntroSplash />
         <ScrollProgress />
         <ClarityTracker />
         <RouteEffects />
+        <Navbar />
         <Suspense fallback={<PageFallback />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
@@ -93,13 +63,7 @@ function App() {
           </Routes>
         </Suspense>
         <Footer />
-        <BackToTop />
         <VisitorPreferencesDialog />
-
-        <Suspense fallback={null}>
-          {deferredUiReady ? <SiteHelperChat /> : null}
-          {deferredUiReady && enableDesktopAura ? <CustomCursor /> : null}
-        </Suspense>
       </ThemeProvider>
     </VisitorPreferencesProvider>
   );

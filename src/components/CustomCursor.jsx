@@ -52,7 +52,10 @@ const CustomCursor = () => {
         ringRef.current.style.transform = `translate3d(${position.ringX}px, ${position.ringY}px, 0)`;
       }
 
-      frame = window.requestAnimationFrame(tick);
+      // Once the ring has reached the pointer there is nothing to repaint.
+      if (Math.abs(position.x - position.ringX) + Math.abs(position.y - position.ringY) > 0.15) {
+        frame = window.requestAnimationFrame(tick);
+      }
     };
 
     const startLoop = () => {

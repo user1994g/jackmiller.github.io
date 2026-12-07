@@ -1,8 +1,8 @@
 import React, { createContext, useCallback, useContext, useState } from 'react';
 
 export const THEME_OPTIONS = [
-  { id: 'auto', name: 'Automatic', note: 'Let the calendar pick the mood', colours: ['#4c3bee', '#ff7b24', '#347552', '#c4b3dc'] },
-  { id: 'original', name: 'The original', note: 'The everyday Cut Room', colours: ['#f5f0e6', '#4c3bee', '#ff5c35'] },
+  { id: 'auto', name: 'Automatic', note: 'Follow the holiday calendar', colours: ['#2948d9', '#ff7b24', '#347552', '#c4b3dc'] },
+  { id: 'original', name: 'The original', note: 'Ink, paper and cobalt', colours: ['#151714', '#f4f4ed', '#2948d9'] },
   { id: 'halloween', name: 'Halloween', note: 'After dark. A little spooky.', colours: ['#100d18', '#ff7b24', '#7031c8'] },
   { id: 'christmas', name: 'Christmas', note: 'Pine, lights & a little magic', colours: ['#102d24', '#c83b48', '#f2cd83'] },
   { id: 'birthday', name: 'Birthday', note: 'Cosy colours. Happy little doodles.', colours: ['#fff2dc', '#c4b3dc', '#b9cfb5', '#f0cdb5'] },

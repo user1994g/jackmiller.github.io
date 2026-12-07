@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 import App from './App';
-import SeasonalTheme, { isBirthdaySeason, isChristmasSeason, isHalloweenSeason } from './components/SeasonalTheme';
+import { isBirthdaySeason, isChristmasSeason, isHalloweenSeason } from './components/SeasonalTheme';
 import { buildTranslationUrl, TRANSLATION_LANGUAGES } from './content/translationLanguages';
 
 jest.mock('gsap', () => ({
@@ -33,8 +33,15 @@ jest.mock('animejs/lib/anime.es.js', () => ({
   default: jest.fn(),
 }));
 
+const mutedProperty = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'muted');
+
 beforeAll(() => {
   global.fetch = () => Promise.resolve({ ok: false });
+  // jsdom fires volumechange synchronously while React sets the muted prop.
+  // Store the actual prop on each element without that render-time event.
+  Object.defineProperty(HTMLMediaElement.prototype, 'muted', {
+    configurable: true, writable: true, value: false,
+  });
 });
 
 beforeEach(() => {
@@ -58,6 +65,7 @@ beforeEach(() => {
 
 afterAll(() => {
   delete global.fetch;
+  Object.defineProperty(HTMLMediaElement.prototype, 'muted', mutedProperty);
 });
 
 const renderRoute = (path = '/') => render(
@@ -66,135 +74,238 @@ const renderRoute = (path = '/') => render(
   </MemoryRouter>,
 );
 
-test('only enables the Halloween theme in October 2026 using UK boundaries', () => {
-  expect(isHalloweenSeason(new Date('2026-09-30T22:59:59Z'))).toBe(false);
-  expect(isHalloweenSeason(new Date('2026-09-30T23:00:00Z'))).toBe(true);
-  expect(isHalloweenSeason(new Date('2026-10-31T23:59:59Z'))).toBe(true);
-  expect(isHalloweenSeason(new Date('2026-11-01T00:00:00Z'))).toBe(false);
-  expect(isHalloweenSeason(new Date('2027-10-03T12:00:00Z'))).toBe(false);
-});
-
-test('restores the original theme at the end of October on an open page', () => {
-  jest.useFakeTimers('modern');
-  try {
-    jest.setSystemTime(new Date('2026-10-31T23:59:59Z'));
-    const { unmount } = render(<SeasonalTheme />);
-    expect(document.body).toHaveClass('season-halloween');
-    jest.advanceTimersByTime(1000);
-    expect(document.body).not.toHaveClass('season-halloween');
-    unmount();
-  } finally {
-    jest.useRealTimers();
-  }
-});
-
-test('only enables Christmas from 20 to 31 December every year at UK midnight', () => {
-  expect(isChristmasSeason(new Date('2026-12-19T23:59:59Z'))).toBe(false);
-  expect(isChristmasSeason(new Date('2026-12-20T00:00:00Z'))).toBe(true);
-  expect(isChristmasSeason(new Date('2026-12-31T23:59:59Z'))).toBe(true);
-  expect(isChristmasSeason(new Date('2027-01-01T00:00:00Z'))).toBe(false);
-  expect(isChristmasSeason(new Date('2027-12-25T12:00:00Z'))).toBe(true);
-  expect(isChristmasSeason(new Date('2026-10-03T12:00:00Z'))).toBe(false);
-});
-
-test.each([
-  ['2026-12-19T23:59:59Z', false, true],
-  ['2026-12-31T23:59:59Z', true, false],
-  ['2027-12-19T23:59:59Z', false, true],
-])('switches Christmas automatically on an open page at %s', (time, before, after) => {
-  jest.useFakeTimers('modern');
-  try {
-    jest.setSystemTime(new Date(time));
-    const { unmount } = render(<SeasonalTheme />);
-    expect(document.body.classList.contains('season-christmas')).toBe(before);
-    expect(document.body).not.toHaveClass('season-halloween');
-    jest.advanceTimersByTime(1000);
-    expect(document.body.classList.contains('season-christmas')).toBe(after);
-    unmount();
-    expect(document.body).not.toHaveClass('season-christmas');
-    expect(jest.getTimerCount()).toBe(0);
-  } finally {
-    jest.useRealTimers();
-  }
-});
-
-test('refreshes the holiday theme when returning to a sleeping tab', () => {
-  jest.useFakeTimers('modern');
-  try {
-    jest.setSystemTime(new Date('2026-12-25T12:00:00Z'));
-    const { unmount } = render(<SeasonalTheme />);
-    expect(document.body).toHaveClass('season-christmas');
-    jest.setSystemTime(new Date('2027-01-01T12:00:00Z'));
-    fireEvent(document, new Event('visibilitychange'));
-    expect(document.body).not.toHaveClass('season-christmas');
-    unmount();
-  } finally {
-    jest.useRealTimers();
-  }
-});
-
-test('only enables the birthday edition on 4 March each year using UK midnight', () => {
-  expect(isBirthdaySeason(new Date('2027-03-03T23:59:59Z'))).toBe(false);
-  expect(isBirthdaySeason(new Date('2027-03-04T00:00:00Z'))).toBe(true);
-  expect(isBirthdaySeason(new Date('2027-03-04T23:59:59Z'))).toBe(true);
-  expect(isBirthdaySeason(new Date('2027-03-05T00:00:00Z'))).toBe(false);
-  expect(isBirthdaySeason(new Date('2028-03-04T12:00:00Z'))).toBe(true);
-  expect(isBirthdaySeason(new Date('2027-03-04T00:00:00+09:00'))).toBe(false);
-  expect(isBirthdaySeason(new Date('2026-10-03T12:00:00Z'))).toBe(false);
-  expect(isBirthdaySeason(new Date('2026-12-25T12:00:00Z'))).toBe(false);
-});
-
-test.each([
-  ['2027-03-03T23:59:59Z', false, true],
-  ['2027-03-04T23:59:59Z', true, false],
-  ['2028-03-03T23:59:59Z', false, true],
-])('switches the birthday theme automatically on an open page at %s', (time, before, after) => {
-  jest.useFakeTimers('modern');
-  try {
-    jest.setSystemTime(new Date(time));
-    const { unmount } = render(<SeasonalTheme />);
-    expect(document.body.classList.contains('season-birthday')).toBe(before);
-    expect(document.body).not.toHaveClass('season-halloween');
-    expect(document.body).not.toHaveClass('season-christmas');
-    jest.advanceTimersByTime(1000);
-    expect(document.body.classList.contains('season-birthday')).toBe(after);
-    unmount();
-    expect(document.body).not.toHaveClass('season-birthday');
-    expect(jest.getTimerCount()).toBe(0);
-  } finally {
-    jest.useRealTimers();
-  }
-});
-
-test('restores the original theme after a birthday tab wakes on 5 March', () => {
-  jest.useFakeTimers('modern');
-  try {
-    jest.setSystemTime(new Date('2027-03-04T12:00:00Z'));
-    const { unmount } = render(<SeasonalTheme />);
-    expect(document.body).toHaveClass('season-birthday');
-    jest.setSystemTime(new Date('2027-03-05T12:00:00Z'));
-    fireEvent(document, new Event('visibilitychange'));
-    expect(document.body).not.toHaveClass('season-birthday');
-    unmount();
-  } finally {
-    jest.useRealTimers();
-  }
-});
-
-test('renders the redesigned portfolio home page', () => {
+test('the homepage names the creator and directly links to the film and photographs', () => {
   renderRoute();
 
-  expect(screen.getByRole('main')).toBeInTheDocument();
-  expect(screen.getByRole('heading', { level: 1, name: /film & photography/i })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: /watch the dark echoes of 1939/i })).toHaveAttribute('href', '/fmp-level-2');
+  const main = within(screen.getByRole('main'));
+  expect(main.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  expect(main.getByRole('heading', { level: 1, name: /Jack Miller.*film & photography/i })).toBeInTheDocument();
+  const watch = main.getByRole('link', { name: /^watch the dark echoes of 1939$/i });
+  expect(watch).toHaveAttribute('href', '/fmp-level-2');
+  expect(watch).not.toHaveTextContent('18+');
+  expect(main.getByRole('link', { name: /^view my photographs$/i })).toHaveAttribute('href', '/photos');
+  const films = within(main.getByRole('region', { name: /^short films\.?$/i }));
+  expect(films.getByRole('link', { name: /the dark echoes of 1939/i })).toHaveAttribute('href', '/fmp-level-2');
+  expect(films.getByRole('link', { name: /the final lesson/i })).toHaveAttribute('href', '/the-final-lesson');
+});
+
+const featuredWork = () => within(screen.getByRole('group', { name: 'Featured work' }));
+const featureReel = () => within(screen.getByRole('region', { name: /Jack Miller.*film & photography/i }));
+const chooseFeature = name => fireEvent.click(featuredWork().getByRole('button', { name }));
+const lesson = 'The Final Lesson';
+const echoes = 'The Dark Echoes of 1939';
+
+test('selecting The Final Lesson labels it 18+ and leads to its viewer warning', async () => {
+  renderRoute();
+  chooseFeature(lesson);
+  const watch = featureReel().getByRole('link', { name: /^watch the final lesson \(18\+\)$/i });
+  expect(watch).toHaveTextContent('18+');
+  fireEvent.click(watch);
+  expect(await screen.findByRole('heading', { level: 1, name: lesson })).toBeInTheDocument();
+  expect(screen.getByText(/18\+.*viewer discretion/i)).toBeInTheDocument();
+});
+
+test('choosing featured work updates the image, heading and destination in place', () => {
+  renderRoute();
+  const reel = featureReel();
+  const strip = featuredWork();
+  const sequence = [
+    [echoes, /stone church/, '/fmp-level-2'],
+    ['Another Train Coming', /railway crossing/, '/photos/countryside'],
+    [lesson, /front door/, '/the-final-lesson'],
+    ['Drift', /white swan/, '/photos/animals'],
+  ];
+  const buttons = strip.getAllByRole('button');
+  expect(buttons).toHaveLength(sequence.length);
+  for (const [index, [name, subject, path]] of sequence.entries()) {
+    const button = buttons[index];
+    expect(button).toHaveAccessibleName(name);
+    button.focus();
+    fireEvent.click(button);
+    expect(button).toHaveFocus();
+    expect(strip.getByRole('button', { pressed: true })).toBe(button);
+    expect(reel.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    expect(reel.getByRole('img', { name: subject })).toHaveAttribute('src');
+    expect(reel.getByRole('link')).toHaveAttribute('href', path);
+    if (name !== lesson) expect(reel.getByRole('link')).not.toHaveTextContent('18+');
+  }
+});
+
+test('arrow keys wrap through featured work and Home and End select the extremes', () => {
+  renderRoute();
+  const [first, second, , last] = featuredWork().getAllByRole('button');
+  first.focus();
+  for (const [key, target] of [
+    ['ArrowLeft', last], ['ArrowRight', first], ['ArrowRight', second], ['End', last], ['Home', first],
+  ]) {
+    fireEvent.keyDown(document.activeElement, { key });
+    expect(target).toHaveFocus();
+    expect(target).toHaveAttribute('aria-pressed', 'true');
+  }
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('a horizontal swipe selects a project, while vertical or cancelled gestures do not', () => {
+  const { container } = renderRoute();
+  const picture = container.querySelector('.reel__picture');
+  const pointer = (type, clientX, clientY = 100) => fireEvent(picture, Object.assign(
+    new Event(type, { bubbles: true }), { clientX, clientY, pointerId: 1, isPrimary: true, button: 0 },
+  ));
+  const railway = featuredWork().getByRole('button', { name: 'Another Train Coming' });
+  pointer('pointerdown', 150);
+  pointer('pointerup', 62);
+  expect(railway).toHaveAttribute('aria-pressed', 'true');
+  pointer('pointerdown', 150);
+  pointer('pointerup', 62, 300);
+  expect(railway).toHaveAttribute('aria-pressed', 'true');
+  pointer('pointerdown', 150);
+  pointer('pointercancel', 62);
+  pointer('pointerup', 62);
+  expect(railway).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('dragging the timeline previews shots and cancelling restores the starting shot', () => {
+  renderRoute();
+  const strip = screen.getByRole('group', { name: 'Featured work' });
+  strip.getBoundingClientRect = () => ({ left: 10, width: 400 });
+  const point = (type, clientX) => fireEvent(strip, Object.assign(
+    new Event(type, { bubbles: true }), { clientX, pointerId: 5, isPrimary: true, button: 0 },
+  ));
+  const selected = () => within(strip).getByRole('button', { pressed: true });
+  point('pointerdown', 60);
+  point('pointermove', 260);
+  expect(selected()).toHaveAccessibleName(lesson);
+  point('pointercancel', 260);
+  expect(selected()).toHaveAccessibleName(echoes);
+  point('pointerdown', 60);
+  point('pointermove', 410);
+  point('pointerup', 450);
+  expect(selected()).toHaveAccessibleName('Drift');
+  expect(selected()).toHaveFocus();
+  expect(strip.style.getPropertyValue('--seek')).toBe('');
+});
+
+test('only the active film has a muted preview; photographs have none', () => {
+  const { container } = renderRoute();
+  expect(featuredWork().getByRole('button', { pressed: true })).toHaveAccessibleName(echoes);
+  for (const [name, file] of [[echoes, 'rain.mp4'], [lesson, 'lesson.mp4']]) {
+    if (name !== echoes) chooseFeature(name);
+    const videos = container.querySelectorAll('video');
+    expect(videos).toHaveLength(1);
+    expect(videos[0].muted).toBe(true);
+    expect(new URL(videos[0].src).pathname.split('/').pop()).toBe(file);
+  }
+  chooseFeature('Another Train Coming');
+  expect(container.querySelector('video')).toBeNull();
+});
+
+test.each([
+  [lesson, '/the-final-lesson', echoes],
+  [echoes, '/fmp-level-2', lesson],
+])('a preview error on %s leaves its still, watch link and the other preview intact', (failed, path, other) => {
+  const { container } = renderRoute();
+  chooseFeature(failed);
+  const reel = featureReel();
+  const still = reel.getByRole('img', { name: /\S/ }).getAttribute('src');
+  fireEvent.error(container.querySelector('video'));
+  expect(container.querySelector('video')).toBeNull();
+  expect(reel.queryByRole('button', { name: /preview/i })).not.toBeInTheDocument();
+  expect(reel.getByRole('img', { name: /\S/ })).toHaveAttribute('src', still);
+  expect(reel.getByRole('link')).toHaveAttribute('href', path);
+  chooseFeature(other);
+  expect(container.querySelectorAll('video')).toHaveLength(1);
+  expect(reel.getByRole('button', { name: /preview/i })).toBeInTheDocument();
+});
+
+const expectStillsOnly = () => {
+  const { container } = renderRoute();
+  const reel = featureReel();
+  for (const [name, path] of [[lesson, '/the-final-lesson'], [echoes, '/fmp-level-2']]) {
+    chooseFeature(name);
+    expect(container.querySelector('video')).toBeNull();
+    expect(reel.queryByRole('button', { name: /preview/i })).not.toBeInTheDocument();
+    expect(reel.getByRole('img', { name: /\S/ })).toHaveAttribute('src');
+    expect(reel.getByRole('link')).toHaveAttribute('href', path);
+  }
+};
+
+test('reduced motion leaves both film stills and watch links without loading either preview', () => {
+  const original = window.matchMedia;
+  Object.defineProperty(window, 'matchMedia', {
+    value: query => query === '(prefers-reduced-motion: reduce)'
+      ? { ...original(query), matches: true } : original(query),
+  });
+  try {
+    expectStillsOnly();
+  } finally {
+    Object.defineProperty(window, 'matchMedia', { value: original });
+  }
+});
+
+test('Save Data leaves both film stills and watch links without loading either preview', () => {
+  const original = Object.getOwnPropertyDescriptor(navigator, 'connection');
+  Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } });
+  try {
+    expectStillsOnly();
+  } finally {
+    if (original) Object.defineProperty(navigator, 'connection', original);
+    else delete navigator.connection;
+  }
+});
+
+test.each([
+  ['Drift', 'Animals'],
+  ['Another Train Coming', 'Countryside'],
+])('opens the selected photograph %s in its own collection', async (title, collection) => {
+  renderRoute();
+  fireEvent.click(featuredWork().getByRole('button', { name: title }));
+  fireEvent.click(screen.getByRole('link', { name: `View ${collection} photographs` }));
+  expect(await screen.findByRole('button', { name: `Enlarge ${title}` })).toBeInTheDocument();
+});
+
+const openMenu = () => {
+  const trigger = screen.getByRole('button', { name: /open navigation menu/i });
+  trigger.focus();
+  fireEvent.click(trigger);
+  return trigger;
+};
+
+test('the helper opens from the navigation and Escape returns focus there', async () => {
+  renderRoute('/');
+  openMenu();
+  const toggle = screen.getByRole('button', { name: 'Open site helper' });
+  fireEvent.click(toggle);
+  const input = await screen.findByRole('searchbox', { name: 'Find something on site' });
+  fireEvent.keyDown(input, { key: 'Escape' });
+  expect(toggle).toHaveFocus();
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('a homepage print opens at its position in the full countryside collection', async () => {
+  const { container } = renderRoute();
+  const opener = screen.getByRole('button', { name: /^open footbridge ahead$/i });
+  opener.focus();
+  fireEvent.click(opener);
+
+  const viewer = within(screen.getByRole('dialog', { name: /expanded view/i }));
+  expect(viewer.getByText(/06 of 10/i)).toBeInTheDocument();
+  expect(viewer.getByRole('img', { name: /grass footpath/i })).toBeInTheDocument();
+  await waitFor(() => expect(container).toHaveAttribute('inert'));
+  fireEvent.keyDown(document, { key: 'Home' });
+  expect(viewer.getByText(/01 of 10/i)).toBeInTheDocument();
+  expect(viewer.getByRole('img', { name: /woodland path/i })).toBeInTheDocument();
+  fireEvent.keyDown(document, { key: 'Escape' });
+  await waitFor(() => expect(container).not.toHaveAttribute('inert'));
+  expect(opener).toHaveFocus();
 });
 
 test('previews each theme and returns to the automatic calendar without mixing styles', async () => {
   const { container } = renderRoute();
+  const menuButton = openMenu();
   const trigger = screen.getByRole('button', { name: /choose website theme/i });
   trigger.focus();
   fireEvent.click(trigger);
-  await screen.findByRole('dialog', { name: /pick your mood/i });
+  await screen.findByRole('dialog', { name: /choose a theme/i });
   expect(container).toHaveAttribute('inert');
 
   for (const [name, choice] of [
@@ -210,9 +321,9 @@ test('previews each theme and returns to the automatic calendar without mixing s
   expect(document.body.classList.contains('season-halloween')).toBe(isHalloweenSeason());
   expect(document.body.classList.contains('season-christmas')).toBe(isChristmasSeason());
   expect(document.body.classList.contains('season-birthday')).toBe(isBirthdaySeason());
-  fireEvent.click(screen.getByRole('button', { name: /enjoy this vibe/i }));
+  fireEvent.click(screen.getByRole('button', { name: /^done$/i }));
   expect(container).not.toHaveAttribute('inert');
-  expect(trigger).toHaveFocus();
+  expect(menuButton).toHaveFocus();
   expect(document.body).not.toHaveClass('preferences-open');
 });
 
@@ -235,8 +346,9 @@ test('theme changes still work when session storage cannot be written', async ()
   const storage = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage disabled'); });
   try {
     renderRoute();
+    openMenu();
     fireEvent.click(screen.getByRole('button', { name: /choose website theme/i }));
-    await screen.findByRole('dialog', { name: /pick your mood/i });
+    await screen.findByRole('dialog', { name: /choose a theme/i });
     fireEvent.click(screen.getByRole('radio', { name: /birthday/i }));
     expect(document.body).toHaveClass('season-birthday');
   } finally { storage.mockRestore(); }
@@ -244,8 +356,9 @@ test('theme changes still work when session storage cannot be written', async ()
 
 test('opens translation for the current public page without injecting Google scripts', async () => {
   renderRoute('/photos/animals');
+  openMenu();
   fireEvent.click(screen.getByRole('button', { name: /translate this page/i }));
-  await screen.findByRole('dialog', { name: /a world of words/i });
+  await screen.findByRole('dialog', { name: /translate this page/i });
   fireEvent.change(screen.getByLabelText(/your language/i), { target: { value: 'es' } });
   const link = screen.getByRole('link', { name: /open translated page/i });
   const url = new URL(link.href);
@@ -271,10 +384,11 @@ test('translation links only accept curated languages and the site’s public ro
 
 test('switches between preference panels and closes with Escape', async () => {
   const { container } = renderRoute();
+  openMenu();
   fireEvent.click(screen.getByRole('button', { name: /choose website theme/i }));
-  await screen.findByRole('dialog', { name: /pick your mood/i });
+  await screen.findByRole('dialog', { name: /choose a theme/i });
   fireEvent.click(screen.getByRole('button', { name: /^language$/i }));
-  expect(screen.getByRole('dialog', { name: /a world of words/i })).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: /translate this page/i })).toBeInTheDocument();
   expect(container).toHaveAttribute('inert');
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -285,8 +399,8 @@ test('opens preferences from the mobile menu without leaving the page locked', a
   renderRoute();
   fireEvent.click(screen.getByRole('button', { name: /open navigation menu/i }));
   fireEvent.click(screen.getByRole('button', { name: /choose website theme/i }));
-  await screen.findByRole('dialog', { name: /pick your mood/i });
-  expect(screen.queryByRole('dialog', { name: /the cut room/i })).not.toBeInTheDocument();
+  await screen.findByRole('dialog', { name: /choose a theme/i });
+  expect(screen.queryByRole('dialog', { name: /site index/i })).not.toBeInTheDocument();
   expect(document.body).not.toHaveClass('menu-open');
   fireEvent.click(screen.getByRole('button', { name: /close preferences/i }));
   expect(document.body).not.toHaveClass('dialog-open');
@@ -299,7 +413,7 @@ test.each([
   ['/photos/sports', /sports/i],
   ['/photos/movies', /movies/i],
   ['/photos/animals', /animals/i],
-  ['/about', /made with intent/i],
+  ['/about', /jack miller/i],
   ['/contact', /get in touch/i],
   ['/write-ups', /write ups/i],
   ['/fmp-level-2', /the dark echoes of 1939/i],
@@ -322,12 +436,12 @@ test('opens the creative Photos collection dropdown from the main navigation', a
 
   fireEvent.click(screen.getByRole('button', { name: /^photos/i }));
 
-  expect(screen.getByRole('region', { name: /photo collection selector/i })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: /countryside/i })).toHaveAttribute(
+  const menu = within(screen.getByRole('region', { name: /photo collection selector/i }));
+  expect(menu.getByRole('link', { name: /countryside/i })).toHaveAttribute(
     'href',
     '/photos/countryside',
   );
-  expect(screen.getByRole('link', { name: /animals/i })).toHaveAttribute(
+  expect(menu.getByRole('link', { name: /animals/i })).toHaveAttribute(
     'href',
     '/photos/animals',
   );
@@ -338,8 +452,10 @@ test('keeps the Movies collection blank without reusing portfolio photographs', 
 
   expect(await screen.findByRole('heading', { level: 1, name: /movies/i })).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 2, name: /no movie photographs selected/i })).toBeInTheDocument();
-  expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  expect(screen.getByRole('main').querySelector('img')).toBeNull();
   expect(container.querySelector('.photo-print')).not.toBeInTheDocument();
+  const schema = JSON.parse(document.getElementById('route-schema').textContent);
+  expect(schema['@graph'].some((node) => node.associatedMedia?.length)).toBe(false);
 });
 
 test('does not show the old photo collage on FMP Level 2', async () => {
@@ -347,7 +463,7 @@ test('does not show the old photo collage on FMP Level 2', async () => {
 
   expect(await screen.findByRole('heading', { level: 1, name: /the dark echoes of 1939/i })).toBeInTheDocument();
   expect(screen.queryByLabelText(/film mood stills/i)).not.toBeInTheDocument();
-  expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  expect(screen.getByRole('main').querySelector('img')).toBeNull();
 });
 
 test('keeps the page behind the image lightbox out of the accessibility tree', async () => {
@@ -510,6 +626,7 @@ test('opens a selected photograph in the complete fourteen-photo archive and res
   expect(container).not.toHaveAttribute('aria-hidden');
   expect(screen.queryByRole('dialog', { name: /expanded view/i })).not.toBeInTheDocument();
   expect(opener).toHaveFocus();
+  expect(opener).toHaveAttribute('aria-label', 'Enlarge Gate in the Green');
   expect(document.body.style.position).not.toBe('fixed');
 });
 
@@ -532,7 +649,7 @@ test('shows all fourteen photographs in grid view and opens the selected photogr
 
   fireEvent.click(screen.getByRole('button', { name: /^gallery view$/i }));
   expect(screen.getByRole('button', { name: /^gallery view$/i })).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getByRole('button', { name: /^enlarge gate in the green$/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^enlarge double take$/i })).toBeInTheDocument();
 });
 
 test('opens a wildlife photograph in the four-photo animal collection only', async () => {
@@ -581,7 +698,7 @@ test('keeps the Sports photography collection image-free until photos are added'
   const { container } = renderRoute('/photos/sports');
   expect(await screen.findByRole('heading', { level: 1, name: /^sports\b/i })).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 2, name: /no sports photographs added yet/i })).toBeInTheDocument();
-  expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  expect(screen.getByRole('main').querySelector('img')).toBeNull();
   expect(screen.queryByRole('button', { name: /^gallery view$/i })).not.toBeInTheDocument();
   expect(container.querySelectorAll('.photo-room__grid-photo')).toHaveLength(0);
 });

@@ -1,9 +1,9 @@
 export const light = {
-  body: '#F3EBDD',
-  text: '#14110F',
-  bodyRgba: '243, 235, 221',
-  textRgba: '20, 17, 15',
-  grey: '#8A8278',
+  body: 'var(--folio-paper)',
+  text: 'var(--folio-ink)',
+  bodyRgba: '244, 244, 237',
+  textRgba: '21, 23, 20',
+  grey: 'var(--folio-paper-muted)',
   fontxs: '0.75em',
   fontsm: '0.875em',
   fontmd: '1em',
@@ -16,11 +16,11 @@ export const light = {
 };
 
 export const dark = {
-  body: '#08070A',
-  text: '#F3EBDD',
-  bodyRgba: '8, 7, 10',
-  textRgba: '243, 235, 221',
-  grey: '#B8B0A6',
+  body: 'var(--folio-ink)',
+  text: 'var(--folio-paper)',
+  bodyRgba: '21, 23, 20',
+  textRgba: '244, 244, 237',
+  grey: 'var(--folio-muted)',
   fontxs: '0.75em',
   fontsm: '0.875em',
   fontmd: '1em',

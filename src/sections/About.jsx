@@ -1,37 +1,26 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import pfp from '../assets/Images/pfp-display.jpg';
 import ImageLightbox from '../components/ImageLightbox';
-import useStudioMotion from '../hooks/useStudioMotion';
 
 const About = () => {
-  const [activeImage, setActiveImage] = useState(null);
-  const sectionRef = useRef(null);
-  useStudioMotion(sectionRef);
+  const [expanded, setExpanded] = useState(false);
 
   return (
-    <section className="about-scene" id="about" ref={sectionRef} aria-labelledby="about-title">
-      <div className="studio-wrap about-scene__layout">
-        <figure className="about-scene__portrait" data-reveal>
-          <span className="about-scene__tape" aria-hidden="true" />
-          <button type="button" aria-label="Open portrait of Jack Miller" onClick={() => setActiveImage({ src: pfp, alt: 'Portrait of Jack Miller' })}>
-            <img src={pfp} alt="Portrait of Jack Miller" width="1600" height="1064" loading="lazy" decoding="async" />
-          </button>
-          <figcaption><span>Jack Miller</span><span>Contact print 01</span></figcaption>
-        </figure>
-        <div className="about-scene__copy" data-reveal>
-          <span className="tape-label">Behind the frame</span>
-          <h2 id="about-title">Made by <em>Jack.</em></h2>
-          <p className="about-scene__lead">I&apos;m a creative media student working in film and photography.</p>
-          <div className="about-scene__body">
-            <p>This site brings together my short films, photographs and notes on how I made them.</p>
-            <p>There are finished projects here, as well as things I&apos;m still working on. The write ups cover the choices I made along the way.</p>
-          </div>
-          <Link className="studio-link-button studio-button--paper" to="/about">Read the full story <span aria-hidden="true">↗</span></Link>
-        </div>
+    <section className="edition-profile studio-wrap" id="about" aria-labelledby="about-title">
+      <figure>
+        <button type="button" aria-label="Open portrait of Jack Miller" onClick={() => setExpanded(true)}>
+          <img src={pfp} alt="Portrait of Jack Miller" width="1600" height="1064" loading="lazy" decoding="async" />
+        </button>
+      </figure>
+      <div>
+        <h2 id="about-title">Jack Miller</h2>
+        <p>I study creative media in the UK. I make short films and take photographs. I also write about the shoots and what I change in the edit.</p>
+        <Link className="edition-link" to="/about">About me</Link>
+        <Link className="edition-link" to="/write-ups">Read my write ups</Link>
       </div>
-      {activeImage ? <ImageLightbox image={activeImage} onClose={() => setActiveImage(null)} /> : null}
+      {expanded && <ImageLightbox image={{ src: pfp, alt: 'Portrait of Jack Miller' }} onClose={() => setExpanded(false)} />}
     </section>
   );
 };

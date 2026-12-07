@@ -1,41 +1,30 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 
-import useStudioMotion from '../hooks/useStudioMotion';
+import Stats from './Stats';
 
 const paths = [
-  ['01', 'Photo Gallery', 'Curated photography exploring light, shadow, character, and mood.', '/photos'],
-  ['02', '3D Art', 'A digital workspace for renders, objects, and new experiments.', '/3d-art'],
-  ['03', 'About Me', 'Background, creative philosophy, and the story behind the portfolio.', '/about'],
+  ['Photographs', 'Countryside and wildlife', '/photos'],
+  ['Write ups', 'Planning, shooting and editing', '/write-ups'],
+  ['3D Art', 'In development', '/3d-art'],
+  ['About me', 'My background in creative media', '/about'],
 ];
 
-const HeroButtons = () => {
-  const sectionRef = useRef(null);
-  useStudioMotion(sectionRef);
-
-  return (
-    <section className="work-index" id="explore" ref={sectionRef} aria-labelledby="explore-title">
-      <div className="studio-wrap">
-        <header className="work-index__head" data-reveal>
-          <div>
-            <span className="tape-label">Pick a scene</span>
-            <h2 className="work-index__title" id="explore-title">Explore the work</h2>
-          </div>
-          <p className="studio-copy">Three ways into the same visual world—stills, new dimensions, and the thinking behind it.</p>
-        </header>
-        <nav className="work-index__list" aria-label="Explore the portfolio" data-stagger>
-          {paths.map(([number, title, description, path]) => (
-            <Link className="work-row" to={path} key={path}>
-              <span className="work-row__number">{number}</span>
-              <h3 className="work-row__title">{title}</h3>
-              <p className="work-row__description">{description}</p>
-              <span className="work-row__arrow" aria-hidden="true">↗</span>
-            </Link>
-          ))}
-        </nav>
-      </div>
-    </section>
-  );
-};
+const HeroButtons = () => (
+  <section className="edition-index studio-wrap" id="explore" aria-labelledby="explore-title">
+    <header>
+      <h2 id="explore-title">Index</h2>
+      <Stats />
+    </header>
+    <nav aria-label="Explore the portfolio">
+      <a href="#films"><span>Short films</span>Final major projects</a>
+      {paths.map(([title, description, path]) => (
+        <Link to={path} key={path}>
+          <span>{title}</span>{description}
+        </Link>
+      ))}
+    </nav>
+  </section>
+);
 
 export default HeroButtons;

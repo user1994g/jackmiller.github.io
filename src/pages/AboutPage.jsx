@@ -1,136 +1,71 @@
-import gsap from 'gsap';
-import ScrollTrigger from 'gsap/ScrollTrigger';
-import React, { useLayoutEffect, useRef } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 
 import portrait from '../assets/Images/pfp-display.jpg';
-import Navbar from '../components/Navbar';
 import usePageSeo from '../hooks/usePageSeo';
-
-gsap.registerPlugin(ScrollTrigger);
+import { Interior, Opening } from './InteriorLayout';
 
 const disciplines = [
   {
     title: 'Film',
-    text: 'Short films, narrative work, and visual direction.',
+    text: 'Writing and directing short films',
   },
   {
     title: 'Photography',
-    text: 'Selected stills, portrait work, and visual sequences.',
+    text: 'Countryside, wildlife and portraits',
   },
   {
     title: 'Videography',
-    text: 'Creative media pieces shaped for impact and pace.',
+    text: 'Camera work, sound, colour and editing',
   },
   {
     title: 'Portfolio',
-    text: 'A central place to explore Jack Miller creative media work.',
+    text: 'Finished work, experiments and notes from the edit',
   },
 ];
 
 const AboutPage = () => {
-  const pageRef = useRef(null);
-
-  usePageSeo({
-    url: 'https://jackmillermedia.com/about/',
-  });
-
-  useLayoutEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-
-    const context = gsap.context(() => {
-      gsap.from('[data-profile-intro]', {
-        opacity: 0,
-        y: 28,
-        duration: 0.75,
-        stagger: 0.08,
-        ease: 'power3.out',
-      });
-      gsap.from('[data-profile-reveal]', {
-        opacity: 0,
-        y: 36,
-        duration: 0.8,
-        ease: 'power3.out',
-        scrollTrigger: { trigger: '[data-profile-reveal]', start: 'top 82%', once: true },
-      });
-    }, pageRef);
-
-    return () => context?.revert?.();
-  }, []);
+  usePageSeo({ url: 'https://jackmillermedia.com/about/' });
 
   return (
-    <>
-      <Navbar />
-      <main ref={pageRef} id="main-content" className="studio-page profile-page" role="main">
-        <header className="page-hero">
-          <div className="studio-wrap page-hero__grid">
-            <div data-profile-intro>
-              <span className="tape-label">About · Jack Miller</span>
-              <h1>
-                Made with <em>intent.</em>
-              </h1>
-            </div>
-            <p className="page-hero__intro" data-profile-intro>
-              Jack Miller Media is a creative portfolio built around film production, photography,
-              videography, and cinematic visual storytelling. The work across this site focuses on
-              bold framing, atmosphere, motion, and image-making that can live across both still and
-              moving media.
-            </p>
+    <Interior>
+      <Opening label="About" title="Jack Miller">
+        <p>I’m a creative media student. I make short films, take photographs and edit my own work.</p>
+      </Opening>
+
+      <section className="studio-wrap edition-profile__body" aria-labelledby="profile-story-title">
+        <figure className="edition-portrait">
+          <img
+            src={portrait}
+            alt="Portrait of Jack Miller"
+            width="1600"
+            height="1064"
+            decoding="async"
+            fetchpriority="high"
+          />
+          <figcaption>Jack Miller</figcaption>
+        </figure>
+
+        <div className="edition-profile__copy">
+          <h2 id="profile-story-title">Behind the camera</h2>
+          <p>
+            The two films I made for my course are quite different. The Dark Echoes of 1939
+            is about losing your mum. The Final Lesson is a fight for survival. I wrote,
+            directed and produced that one myself.
+          </p>
+          <p>I took the countryside and swan photos on an iPhone 15 Pro Max. Most are from walks in the English countryside.</p>
+          <dl className="edition-credits" aria-label="Creative disciplines">
+            {disciplines.map(({ title, text }) => (
+              <div key={title}><dt>{title}</dt><dd>{text}</dd></div>
+            ))}
+          </dl>
+          <div className="edition-links">
+            <Link to="/fmp-level-2">Watch The Dark Echoes of 1939</Link>
+            <Link to="/photos">Browse photos</Link>
           </div>
-        </header>
-
-        <section className="studio-wrap profile-grid" aria-labelledby="profile-story-title" data-profile-reveal>
-          <figure className="profile-grid__image">
-            <img
-              src={portrait}
-              alt="Portrait of Jack Miller"
-              width="1600"
-              height="1064"
-              decoding="async"
-            />
-            <figcaption>Jack Miller · Creative media</figcaption>
-          </figure>
-
-          <div className="profile-grid__copy">
-            <span className="studio-kicker">The story behind the frame</span>
-            <h2 id="profile-story-title">Mood, tension, and cinematic composition lead the work.</h2>
-            <p>
-              I build visual stories through film and photography, focusing on mood, tension, and
-              cinematic composition. My process starts with atmosphere: controlled light, shadow, and
-              framing that guide emotion before dialogue begins.
-            </p>
-            <p>
-              Every project in this portfolio, from concept to final edit, has been produced by me. I
-              blend camera technique, colour grading, and sound-led pacing to create work that feels
-              immersive and intentional on both still and moving formats.
-            </p>
-            <p>
-              This creative portfolio reflects my development as a creative media student and my goal
-              to produce distinctive visuals that stay memorable across screens of every size.
-            </p>
-
-            <div className="profile-skills" aria-label="Creative disciplines">
-              {disciplines.map((discipline, index) => (
-                <article className="profile-skill" key={discipline.title}>
-                  <span className="frame-number">{String(index + 1).padStart(2, '0')}</span>
-                  <strong>{discipline.title}</strong>
-                  <p>{discipline.text}</p>
-                </article>
-              ))}
-            </div>
-
-            <div className="profile-actions">
-              <Link className="studio-link-button" to="/fmp-level-2">
-                Watch The Dark Echoes of 1939 <span aria-hidden="true">↗</span>
-              </Link>
-              <Link className="studio-link-button studio-button--ghost" to="/photos">
-                Browse photos <span aria-hidden="true">↗</span>
-              </Link>
-            </div>
-          </div>
-        </section>
-      </main>
-    </>
+        </div>
+      </section>
+    </Interior>
   );
 };
 

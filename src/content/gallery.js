@@ -13,7 +13,7 @@ const galleryPhotos = [
   {
     src: leafyPath,
     title: 'Gate in the Green',
-    note: 'Framed passage',
+    note: '1/563 s · f/1.8 · ISO 100',
     alt: 'Woodland path bordered by a timber fence leading to a metal field gate',
     tilt: '-1.2deg',
     width: 1600,
@@ -22,7 +22,7 @@ const galleryPhotos = [
   {
     src: meadowTrail,
     title: 'Meadow Line',
-    note: 'A path through spring',
+    note: '1/3257 s · f/1.8 · ISO 100',
     alt: 'Narrow grass trail crossing a bright meadow beneath a tall tree',
     tilt: '0.8deg',
     width: 900,
@@ -31,7 +31,7 @@ const galleryPhotos = [
   {
     src: railwayCurve,
     title: 'Another Train Coming',
-    note: 'Lines around the bend',
+    note: '1/4310 s · f/1.8 · ISO 64',
     alt: 'Railway tracks curving through green trees beyond a level crossing',
     tilt: '-0.5deg',
     width: 1600,
@@ -40,7 +40,7 @@ const galleryPhotos = [
   {
     src: countryPond,
     title: 'Still Water',
-    note: 'Reed and reflection',
+    note: '1/2577 s · f/1.8 · ISO 100',
     alt: 'Country pond edged with reeds and trees beneath a blue spring sky',
     tilt: '1deg',
     width: 1600,
@@ -49,7 +49,7 @@ const galleryPhotos = [
   {
     src: swanReflection,
     title: 'Swan at the Edge',
-    note: 'Wildlife study',
+    note: '1/155 s · f/2.8 · ISO 50',
     alt: 'White swan gliding past waterside branches and reflected reeds',
     tilt: '-0.7deg',
     width: 1600,
@@ -58,7 +58,7 @@ const galleryPhotos = [
   {
     src: meadowFootbridge,
     title: 'Footbridge Ahead',
-    note: 'A quiet crossing',
+    note: '1/2232 s · f/1.8 · ISO 100',
     alt: 'Grass footpath beneath mature trees leading towards a wooden footbridge',
     tilt: '0.6deg',
     width: 1600,
@@ -67,7 +67,7 @@ const galleryPhotos = [
   {
     src: canopyWater,
     title: 'Under the Canopy',
-    note: 'Water through leaves',
+    note: '1/988 s · f/1.8 · ISO 100',
     alt: 'Pond seen through a dense canopy of green leaves and low branches',
     tilt: '-1deg',
     width: 1600,
@@ -76,7 +76,7 @@ const galleryPhotos = [
   {
     src: lichenBranches,
     title: 'Yellow Lichen',
-    note: 'Natural detail',
+    note: '1/1029 s · f/1.8 · ISO 100',
     alt: 'Yellow lichen tracing low branches over still water and green reeds',
     tilt: '0.7deg',
     width: 1600,
@@ -85,7 +85,7 @@ const galleryPhotos = [
   {
     src: meadowTrees,
     title: 'Old Growth',
-    note: 'Branches across the field',
+    note: '1/2049 s · f/1.8 · ISO 100',
     alt: 'Mature spreading trees standing across a vivid green meadow',
     tilt: '-0.4deg',
     width: 1600,
@@ -94,7 +94,7 @@ const galleryPhotos = [
   {
     src: countryRoad,
     title: 'Over the Bridge',
-    note: 'The road turning home',
+    note: '1/2513 s · f/1.8 · ISO 64',
     alt: 'Quiet country road bending over a stone bridge between leafy trees',
     tilt: '0.9deg',
     width: 1600,

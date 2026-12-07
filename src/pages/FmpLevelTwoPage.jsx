@@ -1,11 +1,7 @@
-import gsap from 'gsap';
-import ScrollTrigger from 'gsap/ScrollTrigger';
-import React, { useLayoutEffect, useRef } from 'react';
+import React from 'react';
 
-import Navbar from '../components/Navbar';
 import usePageSeo from '../hooks/usePageSeo';
-
-gsap.registerPlugin(ScrollTrigger);
+import { FilmCredits, Interior, Opening } from './InteriorLayout';
 
 const facts = [
   ['Project', 'FMP Level 2'],
@@ -27,97 +23,43 @@ const PressedFlower = () => (
 );
 
 const FmpLevelTwoPage = () => {
-  const pageRef = useRef(null);
-
-  usePageSeo({
-    url: 'https://jackmillermedia.com/fmp-level-2/',
-  });
-
-  useLayoutEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-
-    const context = gsap.context(() => {
-      gsap.from('[data-archive-intro]', {
-        opacity: 0,
-        y: 24,
-        duration: 1,
-        stagger: 0.12,
-        ease: 'power2.out',
-      });
-
-      gsap.utils.toArray('[data-archive-reveal]').forEach((section) => {
-        gsap.from(section, {
-          opacity: 0,
-          y: 32,
-          duration: 1,
-          ease: 'power2.out',
-          scrollTrigger: { trigger: section, start: 'top 84%', once: true },
-        });
-      });
-    }, pageRef);
-
-    return () => context?.revert?.();
-  }, []);
+  usePageSeo({ url: 'https://jackmillermedia.com/fmp-level-2/' });
 
   return (
-    <>
-      <Navbar />
-      <main ref={pageRef} id="main-content" className="archive-page" role="main">
-        <div className="studio-wrap">
-          <header className="archive-header">
-            <div data-archive-intro>
-              <span className="archive-label">FMP Level 2 · Short Film</span>
-              <h1>The Dark Echoes of 1939</h1>
-            </div>
-            <p className="archive-header__summary" data-archive-intro>
-              A study of memory, atmosphere, and the shadows history leaves behind.
-            </p>
-          </header>
+    <Interior className="edition-film">
+      <Opening title="The Dark Echoes of 1939" label="Level 2 · Short film">
+        <p>A short film about losing a mum, set in 1939.</p>
+        <div className="edition-links"><a href="#watch">Watch the film</a></div>
+      </Opening>
 
-          <section className="archive-player" aria-label="Watch The Dark Echoes of 1939" data-archive-intro>
-            <iframe
-              title="The Dark Echoes of 1939"
-              src="https://clip-kingdom-play.lovable.app/embed/21230af6-5a84-4072-befc-276e5f349145"
-              allow="autoplay; fullscreen; picture-in-picture"
-              allowFullScreen
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              sandbox="allow-scripts allow-same-origin allow-presentation"
-            />
-          </section>
-
-          <section className="archive-details" aria-label="Film details" data-archive-reveal>
-            <p>
-              The Dark Echoes of 1939 explores a time marked by uncertainty, using image, sound,
-              and mood to create a film shaped by what is remembered and what remains unseen.
-            </p>
-            <dl className="archive-facts">
-              {facts.map(([label, value]) => (
-                <div className="archive-fact" key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <section className="archive-story archive-story--text-only" aria-labelledby="archive-story-title" data-archive-reveal>
-            <div className="archive-story__copy">
-              <span className="archive-label">A story about loss</span>
-              <h2 id="archive-story-title">Some absences never leave.</h2>
-              <p>
-                At its heart, this short film is about the loss of a mother: the quiet spaces she
-                leaves behind, the objects that keep her memory alive, and the grief that changes
-                shape over time.
-              </p>
-              <div className="archive-story__flower">
-                <PressedFlower />
-              </div>
-            </div>
-          </section>
+      <section id="watch" className="edition-screen" aria-label="Watch The Dark Echoes of 1939">
+        <div className="edition-screen__inner">
+          <iframe
+            title="The Dark Echoes of 1939"
+            src="https://clip-kingdom-play.lovable.app/embed/21230af6-5a84-4072-befc-276e5f349145"
+            allow="autoplay; fullscreen; picture-in-picture"
+            allowFullScreen
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            sandbox="allow-scripts allow-same-origin allow-presentation"
+          />
         </div>
-      </main>
-    </>
+      </section>
+
+      <section className="studio-wrap edition-film__notes" aria-labelledby="archive-story-title">
+        <FilmCredits items={facts} />
+        <div>
+          <p className="edition-label">About the film</p>
+          <h2 id="archive-story-title">Remembering a mother</h2>
+          <p>
+            I made this film for my Level 2 final major project. I wanted to show what it’s
+            like to miss your mum. Sometimes it’s a sound you recognise. Sometimes it’s
+            finding something of hers in a room that feels too quiet.
+          </p>
+          <div className="edition-film__flower"><PressedFlower /></div>
+        </div>
+      </section>
+    </Interior>
   );
 };
 

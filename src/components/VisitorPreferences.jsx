@@ -92,15 +92,15 @@ const VisitorPreferencesDialog = () => {
     <div className="visitor-preferences-backdrop" onClick={(event) => { if (event.target === event.currentTarget) closePanel(); }}>
       <section ref={dialogRef} className="visitor-preferences notranslate" role="dialog" aria-modal="true" aria-labelledby="visitor-preferences-title" translate="no">
         <header className="visitor-preferences__top">
-          <span className="visitor-preferences__stamp">Your visit / your vibe</span>
+          <span className="visitor-preferences__stamp">Preferences</span>
           <button ref={closeRef} className="visitor-preferences__close" type="button" aria-label="Close preferences" onClick={closePanel}>Close <span aria-hidden="true">×</span></button>
         </header>
         <div className="visitor-preferences__tabs" aria-label="Preference panels">
           <button type="button" aria-pressed={themePanel} onClick={() => openPanel('theme')}>Theme</button>
           <button type="button" aria-pressed={!themePanel} onClick={() => openPanel('language')}>Language</button>
         </div>
-        <h2 id="visitor-preferences-title">{themePanel ? <>Pick your <em>mood.</em></> : <>A world of <em>words.</em></>}</h2>
-        <p className="visitor-preferences__intro">{themePanel ? 'Try a different cut. Same work, a whole new feeling.' : 'Choose a language. Google Translate opens this page in a new tab.'}</p>
+        <h2 id="visitor-preferences-title">{themePanel ? 'Choose a theme' : 'Translate this page'}</h2>
+        <p className="visitor-preferences__intro">{themePanel ? 'Preview a seasonal edition at any time.' : 'Choose a language. Google Translate opens this page in a new tab.'}</p>
         {themePanel ? (
           <>
             <fieldset className="visitor-theme-grid">
@@ -115,7 +115,7 @@ const VisitorPreferencesDialog = () => {
               ))}
             </fieldset>
             <p className="visitor-preferences__note">Just for you, remembered in this tab. Choose <strong>Automatic</strong> to follow the holiday dates again.</p>
-            <button className="visitor-preferences__action" type="button" onClick={closePanel}>Enjoy this vibe <span aria-hidden="true">↗</span></button>
+            <button className="visitor-preferences__action" type="button" onClick={closePanel}>Done</button>
           </>
         ) : (
           <>
@@ -124,7 +124,7 @@ const VisitorPreferencesDialog = () => {
               {TRANSLATION_LANGUAGES.map((option) => <option key={option.code} value={option.code}>{option.label} · {option.english}</option>)}
             </select>
             <p className="visitor-preferences__note">Machine translation may not be exact. Google receives the public page address and has its own privacy practices. Nothing loads until you follow the link.</p>
-            <a className="visitor-preferences__action" href={translatedUrl} target="_blank" rel="noopener noreferrer">Open translated page <span aria-hidden="true">↗</span></a>
+            <a className="visitor-preferences__action" href={translatedUrl} target="_blank" rel="noopener noreferrer">Open translated page</a>
             <button className="visitor-preferences__original" type="button" onClick={closePanel}>Keep the original English</button>
           </>
         )}

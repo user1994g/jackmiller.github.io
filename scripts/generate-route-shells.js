@@ -23,7 +23,6 @@ const imageUrls = {
   home: assetUrl('static/media/swan-reflection.jpg'),
   photos: assetUrl('static/media/leafy-path.jpg'),
   animals: `${baseUrl}/photo-collections/animals/swan-arrival.jpg`,
-  movieMood: assetUrl('static/media/1-about-refresh.webp'),
   about: assetUrl('static/media/pfp-display.jpg'),
   darkEchoes: 'https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/b1a98a9e-5388-48c8-9f0a-cc41b0629c9a/id-preview-f00ed6c4--1b03e5be-bf52-4353-ac5f-a9644330d088.lovable.app-1783284438803.png',
   finalLesson: `${baseUrl}/new-home/img/44.jpg`,
@@ -59,16 +58,40 @@ const animalImages = [
   height: 2268,
 }));
 
-const movieImages = [
-  ['static/media/1-about-refresh.webp', 'Cinematic portrait from a Jack Miller film project', 1920, 2880],
-  ['static/media/9.webp', 'Moody window-lit frame from a Jack Miller film project', 1280, 1920],
-  ['static/media/5.webp', 'Cinematic production detail photographed for a Jack Miller film project', 1920, 2880],
-].map(([key, alt, width, height]) => ({
-  url: assetUrl(key),
-  alt,
-  width,
-  height,
-}));
+// These four iPhone JPEGs store GPS as the last IFD0 entry, with all of
+// its values at the end of EXIF. Scrub just those bytes in the build copies
+// so the ICC profile, orientation, HDR gain map and image offsets survive.
+for (const { url } of animalImages) {
+  const file = path.join(buildDir, new URL(url).pathname);
+  const jpg = fs.readFileSync(file);
+  const exif = jpg.indexOf('Exif\x00\x00');
+  if (exif < 0) continue;
+  const tiff = exif + 6;
+  const end = exif - 2 + jpg.readUInt16BE(exif - 2);
+  const invalid = () => { throw new Error(`Review JPEG location metadata: ${file}`); };
+  if (jpg.readUInt16BE(exif - 4) !== 0xffe1 || jpg.readUInt32BE(tiff) !== 0x4d4d002a ||
+      jpg.lastIndexOf('Exif\x00\x00') !== exif || end > jpg.length) invalid();
+  const directory = tiff + jpg.readUInt32BE(tiff + 4);
+  const count = jpg.readUInt16BE(directory);
+  for (let i = 0; i < count; i++) {
+    const entry = directory + 2 + i * 12;
+    if (jpg.readUInt16BE(entry) !== 0x8825) continue;
+    const gps = tiff + jpg.readUInt32BE(entry + 8);
+    // Fail closed if a replacement photo doesn't match the verified layout.
+    if (i !== count - 1 || gps <= entry + 16 || end - gps !== 292 ||
+        jpg.readUInt16BE(gps) !== 14 || jpg.readUInt32BE(entry + 12) !== 0) invalid();
+    jpg.writeUInt16BE(count - 1, directory);
+    jpg.fill(0, entry, entry + 12);
+    jpg.fill(0, gps, end);
+    fs.writeFileSync(file, jpg);
+  }
+}
+
+const photosByRoute = {
+  '/photos': [...galleryImages, ...animalImages],
+  '/photos/countryside': galleryImages,
+  '/photos/animals': animalImages,
+};
 
 const primaryNav = [
   ['/', 'Jack Miller Media home'],
@@ -148,10 +171,7 @@ const buildSchema = (route, canonical, image) => {
   }
 
   if (route.path === '/about') pageNode.mainEntity = { '@id': personId };
-  let associatedImages = null;
-  if (route.path === '/photos' || route.path === '/photos/countryside') associatedImages = galleryImages;
-  if (route.path === '/photos/animals') associatedImages = animalImages;
-  if (route.path === '/photos/movies') associatedImages = movieImages;
+  const associatedImages = photosByRoute[route.path];
 
   if (associatedImages) {
     pageNode.associatedMedia = associatedImages.map((galleryImage) => ({
@@ -253,10 +273,7 @@ const renderFallback = (route, image) => {
     `  <img src="${escapeHtml(image)}" alt="${escapeHtml(route.imageAlt)}"${route.imageWidth ? ` width="${route.imageWidth}"` : ''}${route.imageHeight ? ` height="${route.imageHeight}"` : ''} />`,
     '</figure>',
   ].join('\n');
-  let routeImages = null;
-  if (route.path === '/photos' || route.path === '/photos/countryside') routeImages = galleryImages;
-  if (route.path === '/photos/animals') routeImages = animalImages;
-  if (route.path === '/photos/movies') routeImages = movieImages;
+  const routeImages = photosByRoute[route.path];
 
   const gallery = routeImages ? [
     '<section aria-labelledby="static-gallery-title">',

@@ -1,161 +1,81 @@
-import gsap from 'gsap';
-import ScrollTrigger from 'gsap/ScrollTrigger';
-import React, { useLayoutEffect, useRef } from 'react';
+import React from 'react';
 
-import Navbar from '../components/Navbar';
-import { Scribble } from '../art/Marks';
 import usePageSeo from '../hooks/usePageSeo';
-
-gsap.registerPlugin(ScrollTrigger);
+import { Interior, Opening } from './InteriorLayout';
 
 const articles = [
   {
     label: 'Production Notes',
-    title: 'How I Build A Short Film From A Small Idea',
+    title: 'How I build a short film from a small idea',
     text:
-      'Most of my video work starts with a feeling rather than a finished script. I collect references, sounds, lighting ideas, and locations first, then reduce them into one clear visual promise: what the viewer should feel in the first ten seconds. From there I plan only the shots that actually support that promise, because a smaller film with a strong point of view is usually better than a large one with no centre.',
+      'I rarely start with a finished script. I might have a place in mind, or a sound I want to use. I collect references for the lighting and try to work out the first ten seconds. What do you need to see or hear by then?',
     detail:
-      'That approach keeps the edit honest. If a shot is pretty but does not move the project forward, it gets cut. The finished portfolio pieces on this site are shaped around that process: simple premises, direct visual rhythm, and careful attention to the way sound, colour, and pacing change the mood of a scene.',
+      'For The Dark Echoes of 1939, I wanted to get at how much you can miss your mum in an otherwise ordinary room. That gave me something to work from. Even the quiet bits mattered. If a shot looked good but took me away from that feeling, I could leave it out.',
   },
   {
     label: 'Editing',
-    title: 'What Makes A Portfolio Video Feel Finished',
+    title: 'What makes a portfolio video feel finished',
     text:
-      'A finished edit is not just a timeline with all the gaps removed. I look for a beginning that gives the viewer a reason to stay, a middle that changes the visual energy, and an ending that feels intentional rather than simply stopping. Music and ambient sound are treated as structure, not decoration, because they decide where a cut feels natural.',
+      'I listen for the cut. A bit of background sound carrying on after the picture changes can make two shots feel like one. If I cut the sound at the same time, you really notice the change. Music can shift where I want to cut, too.',
     detail:
-      'When I review my own work, I check whether the strongest frame arrives early enough, whether repeated angles are earning their place, and whether the title, thumbnail, and description all tell the same story. Those details help each project stand on its own instead of feeling like a loose upload.',
+      'When I watch the whole thing back, I look for places where I’ve used two angles to say the same thing. I check whether I’ve waited too long to show my best shot and whether I’ve let the last one run long enough. Before I put it online, I check the title, thumbnail and description against the finished cut.',
   },
   {
     label: 'Photography',
-    title: 'Choosing Images That Say More Than They Show',
+    title: 'Choosing images that say more than they show',
     text:
-      'For photography, I am interested in images that hold a bit of tension: a subject half turned away, a texture that makes the scene feel physical, or a colour contrast that gives the frame a point of view. A gallery should not be a dump of every successful shot. It should feel like a sequence with rhythm.',
+      'Look at Another Train Coming. The sign tells you to watch for a train, but the track bends out of sight and there’s nothing on it. I like having something to look for in a picture.',
     detail:
-      'That is why the photo work is grouped around mood, motion, and atmosphere instead of only subject matter. The goal is to make the page useful for someone trying to understand the style quickly, while still giving enough variety to show how the work changes between locations and projects.',
+      'Putting pictures in order is a bit like editing. All four in Animals are of the same swan. In one you can make out the reeds behind it. In another, the reflection is almost as clear as the bird. I kept both.',
   },
   {
-    label: '3D And CGI',
-    title: 'Why I Treat 3D Work Like Camera Work',
+    label: '3D and CGI',
+    title: 'Why I treat 3D work like camera work',
     text:
-      'The 3D page is built around the same questions I ask on a shoot: where is the viewer looking, what is the light doing, and what does the movement reveal? Modelling and rendering can become technical very quickly, but the final image still has to read like a composed shot.',
+      'With a 3D model I can put the camera almost anywhere. The tricky bit is deciding where to leave it. What will you notice from there that you’d miss from another angle?',
     detail:
-      'I use 3D experiments to practise staging, material choices, atmosphere, and controlled motion. Even when a model is simple, the presentation matters: scale, shadow, camera distance, and pacing all decide whether it feels like a study or a finished visual idea.',
+      'I use simple models to try out lighting and materials. Moving the camera closer changes how big an object looks. Moving a light can bring out the texture or lose it in shadow. If I animate the shot, I have to decide how long you get to see each side. I’m still working on the 3D section of the site.',
   },
 ];
 
 const WriteUpsPage = () => {
-  const pageRef = useRef(null);
-
-  usePageSeo({
-    url: 'https://jackmillermedia.com/write-ups/',
-  });
-
-  useLayoutEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-
-    const context = gsap.context(() => {
-      gsap.from('[data-page-reveal]', {
-        opacity: 0,
-        y: 30,
-        duration: 0.75,
-        stagger: 0.08,
-        ease: 'power3.out',
-      });
-
-      gsap.utils.toArray('[data-note-reveal]').forEach((article) => {
-        gsap.from(article, {
-          opacity: 0,
-          y: 36,
-          duration: 0.72,
-          ease: 'power3.out',
-          scrollTrigger: { trigger: article, start: 'top 84%', once: true },
-        });
-      });
-    }, pageRef);
-
-    return () => context?.revert?.();
-  }, []);
+  usePageSeo({ url: 'https://jackmillermedia.com/write-ups/' });
 
   return (
-    <>
-      <Navbar />
-      <main ref={pageRef} id="main-content" className="studio-page notes-page" role="main">
-        <header className="page-hero">
-          <div className="studio-wrap page-hero__grid">
-            <div data-page-reveal>
-              <span className="tape-label">Jack Miller Media Notes</span>
-              <h1>
-                Write <em>Ups</em>
-              </h1>
-            </div>
-            <div data-page-reveal>
-              <p className="page-hero__intro">
-                Original notes from the work behind this portfolio: how I plan short films, choose
-                images, shape edits, and use 3D experiments to practise visual storytelling. This page
-                is here to add context to the finished pieces, not to repeat captions from the gallery.
-              </p>
-              <div className="notes-hero-mark" aria-hidden="true">
-                <Scribble />
-              </div>
-            </div>
-          </div>
-        </header>
+    <Interior>
+      <Opening title="Write Ups" label="Journal">
+        <p>Notes on planning a shoot, cutting a film, picking photographs and experimenting with 3D.</p>
+      </Opening>
+      <div className="edition-reading studio-wrap">
+        <aside className="edition-index" aria-label="Write up index">
+          <h2 className="edition-label">On this page</h2>
+          <nav aria-label="Articles">
+            {articles.map((article, index) => (
+              <a key={article.title} href={`#note-${index + 1}`}>{article.title}</a>
+            ))}
+          </nav>
+        </aside>
 
-        <div className="studio-wrap notes-layout">
-          <aside className="notes-index" aria-label="Write up index" data-page-reveal>
-            <h2>On this page</h2>
-            <nav>
-              {articles.map((article, index) => (
-                <a key={article.title} href={`#note-${index + 1}`}>
-                  <span>{String(index + 1).padStart(2, '0')}</span>
-                  <span>{article.title}</span>
-                </a>
-              ))}
-            </nav>
-            <p className="notes-purpose">
-              <strong>Why this page exists</strong>
-              Visitors should be able to understand the site without guessing from images alone.
-              These write ups explain the decisions behind the videos, photos, and digital art so
-              the portfolio has useful text as well as visuals.
+        <div className="edition-reading__text">
+          {articles.map((article, index) => (
+            <article key={article.title} id={`note-${index + 1}`}>
+              <p className="edition-label">{article.label}</p>
+              <h2>{article.title}</h2>
+              <p>{article.text}</p>
+              <p>{article.detail}</p>
+            </article>
+          ))}
+
+          <section aria-labelledby="editorial-approach-title">
+            <h2 id="editorial-approach-title">Editorial approach</h2>
+            <p>
+              I keep notes on what I changed between the shoot and the edit,
+              including the things I’d do differently next time.
             </p>
-          </aside>
-
-          <div>
-            <div className="notes-articles">
-              {articles.map((article, index) => (
-                <article
-                  key={article.title}
-                  id={`note-${index + 1}`}
-                  className="note-article"
-                  data-note-reveal
-                >
-                  <div className="note-article__number" aria-hidden="true">
-                    {String(index + 1).padStart(2, '0')}
-                  </div>
-                  <div className="note-article__copy">
-                    <span className="studio-kicker">{article.label}</span>
-                    <h2>{article.title}</h2>
-                    <p>{article.text}</p>
-                    <p>{article.detail}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-
-            <section className="notes-closing" data-note-reveal aria-labelledby="editorial-approach-title">
-              <span className="studio-kicker">The working rule</span>
-              <h2 id="editorial-approach-title">Editorial approach</h2>
-              <p>
-                I keep the writing connected to work I have made or am developing. When a project is
-                updated, the note should explain something specific: a production choice, a technical
-                problem, a visual reference, or what I would change next time. That gives the site
-                original context and makes it more useful than a thin portfolio page with images alone.
-              </p>
-            </section>
-          </div>
+          </section>
         </div>
-      </main>
-    </>
+      </div>
+    </Interior>
   );
 };
 

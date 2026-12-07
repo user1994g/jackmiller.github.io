@@ -2,12 +2,67 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 
 import leafyPath from '../assets/ArchivePhotos/leafy-path.jpg';
-import swanReflection from '../assets/ArchivePhotos/swan-reflection.jpg';
 import { PumpkinMark } from '../art/HalloweenArt';
 import { HollyMark } from '../art/ChristmasArt';
 import { BirthdaySun } from '../art/BirthdayArt';
 import { PreferenceTriggers } from './VisitorPreferences';
 import { focusableSelector, makeOutsideContentInert } from '../utils/dialogAccessibility';
+import '../styles/Navigation.css';
+
+const Chat = React.lazy(() => import('./SiteHelperChat'));
+
+function HelperLauncher({ menuOpen }) {
+  const [open, setOpen] = useState(false);
+  const [used, setUsed] = useState(false);
+  const root = useRef(null);
+  const trigger = useRef(null);
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
+  };
+
+  useEffect(() => { if (!menuOpen) setOpen(false); }, [menuOpen]);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event) => {
+      if (!root.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
+  }, [open]);
+
+  return (
+    <div className="cut-helper" ref={root} onKeyDown={(event) => {
+      if (open && event.key === 'Escape') {
+        event.stopPropagation();
+        close();
+      }
+    }}>
+      <button ref={trigger} type="button" aria-expanded={open} title="Site helper"
+        aria-controls={open ? 'site-helper-panel' : undefined}
+        aria-label={open ? 'Close site helper' : 'Open site helper'}
+        onClick={() => {
+          trigger.current.focus({ preventScroll: true });
+          setUsed(true);
+          setOpen(!open);
+        }}>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M3 4h18v13H10l-5 4v-4H3zM7 9h10M7 12h6" />
+        </svg>
+        Site helper
+      </button>
+      {used && (
+        <React.Suspense fallback={open ? <span role="status">Opening helper…</span> : null}>
+          <Chat open={open} close={close} />
+        </React.Suspense>
+      )}
+    </div>
+  );
+}
 
 const primaryLinks = [
   { label: 'Home', to: '/', end: true },
@@ -19,53 +74,39 @@ const primaryLinks = [
 const photoLinks = [
   {
     label: 'Countryside',
-    note: 'Field notes · 10 frames',
+    note: '10 photographs',
     to: '/photos/countryside',
-    number: '01',
-    tone: 'acid',
     image: leafyPath,
   },
   {
+    label: 'Animals',
+    note: '4 photographs',
+    to: '/photos/animals',
+    image: `${process.env.PUBLIC_URL || ''}/photo-collections/animals/swan-arrival.jpg`,
+  },
+  {
     label: 'Sports',
-    note: 'Motion studies · In the edit',
+    note: 'In progress',
     to: '/photos/sports',
-    number: '02',
-    tone: 'poppy',
   },
   {
     label: 'Movies',
-    note: 'Film moods · Blank for now',
+    note: 'No photos yet',
     to: '/photos/movies',
-    number: '03',
-    tone: 'violet',
-  },
-  {
-    label: 'Animals',
-    note: 'Wildlife encounters · 4 frames',
-    to: '/photos/animals',
-    number: '04',
-    tone: 'sky',
-    image: swanReflection,
   },
 ];
 
-const PhotoMenuArtwork = ({ item }) => (
-  <span className="photo-menu-art" aria-hidden="true">
-    {item.image ? <img src={item.image} alt="" loading="lazy" decoding="async" /> : null}
-    {item.tone === 'poppy' ? (
-      <span className="photo-menu-art__sport">
-        <i />
-        <b>00</b>
-      </span>
-    ) : null}
-    <span className="photo-menu-art__crosshair">+</span>
-  </span>
+const PhotoMenuEntry = ({ item }) => (
+  <>
+    {item.image && <img src={item.image} width="1600" height="900" alt="" decoding="async" />}
+    <span><strong>{item.label}</strong><small>{item.note}</small></span>
+  </>
 );
 
 const fmpLinks = [
   { label: 'Level 2', note: 'The Dark Echoes of 1939', to: '/fmp-level-2' },
   {
-    label: 'Final Lesson',
+    label: 'The Final Lesson',
     note: 'Level 3 · Year 1',
     to: '/the-final-lesson',
   },
@@ -83,9 +124,12 @@ const Navbar = () => {
   const [desktopPhotosOpen, setDesktopPhotosOpen] = useState(false);
   const [desktopFmpOpen, setDesktopFmpOpen] = useState(false);
   const location = useLocation();
+  const entry = useRef(location.key);
+  const home = location.pathname === '/';
+  const [scrolled, setScrolled] = useState(false);
   const menuRef = useRef(null);
   const menuCloseRef = useRef(null);
-  const previousFocusRef = useRef(null);
+  const menuButtonRef = useRef(null);
   const desktopPhotosRef = useRef(null);
   const desktopPhotosButtonRef = useRef(null);
   const desktopPhotosFirstLinkRef = useRef(null);
@@ -95,19 +139,32 @@ const Navbar = () => {
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
+  React.useLayoutEffect(() => {
+    entry.current = location.key;
+  }, [location.key]);
+
   useEffect(() => {
     closeMenu();
     setMobilePhotosOpen(false);
     setDesktopPhotosOpen(false);
     setDesktopFmpOpen(false);
-  }, [closeMenu, location.pathname]);
+  }, [closeMenu, location.key]);
+
+  useEffect(() => {
+    if (!home) return undefined;
+    const followCover = () => {
+      // Locking the body for a menu or lightbox temporarily resets scrollY.
+      if (document.body.style.position !== 'fixed') setScrolled(window.scrollY > 70);
+    };
+    followCover();
+    window.addEventListener('scroll', followCover, { passive: true });
+    return () => window.removeEventListener('scroll', followCover);
+  }, [home, menuOpen]);
 
   useEffect(() => {
     const desktopQuery = window.matchMedia('(min-width: 68rem)');
     const handleBreakpointChange = (event) => {
-      if (event.matches) {
-        closeMenu();
-      } else {
+      if (!event.matches) {
         setDesktopPhotosOpen(false);
         setDesktopFmpOpen(false);
       }
@@ -120,14 +177,14 @@ const Navbar = () => {
 
     desktopQuery.addListener(handleBreakpointChange);
     return () => desktopQuery.removeListener(handleBreakpointChange);
-  }, [closeMenu]);
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
 
-    previousFocusRef.current = document.activeElement;
+    const opener = menuButtonRef.current;
     const savedScrollY = window.scrollY;
-    const openedPathname = window.location.pathname;
+    const openedEntry = entry.current;
     const previousBodyPosition = document.body.style.position;
     const previousBodyTop = document.body.style.top;
     const previousBodyWidth = document.body.style.width;
@@ -139,6 +196,7 @@ const Navbar = () => {
     document.body.style.width = '100%';
     document.body.style.overflow = 'hidden';
 
+    menuRef.current.scrollTop = 0;
     menuCloseRef.current?.focus({ preventScroll: true });
     const restoreOutsideContent = makeOutsideContentInert(menuRef.current);
 
@@ -192,11 +250,11 @@ const Navbar = () => {
       document.body.style.top = previousBodyTop;
       document.body.style.width = previousBodyWidth;
       document.body.style.overflow = previousBodyOverflow;
-      const routeChanged = window.location.pathname !== openedPathname;
+      const routeChanged = entry.current !== openedEntry;
       window.scrollTo(0, routeChanged ? 0 : savedScrollY);
 
-      if (!routeChanged && previousFocusRef.current?.isConnected) {
-        previousFocusRef.current.focus({ preventScroll: true });
+      if (!routeChanged && opener?.isConnected) {
+        opener.focus({ preventScroll: true });
       }
     };
   }, [closeMenu, menuOpen]);
@@ -249,20 +307,19 @@ const Navbar = () => {
     };
   }, [desktopFmpOpen]);
 
-  const fmpActive = fmpLinks.some(({ to }) => location.pathname === to);
+  const fmpActive = fmpLinks.some(({ to }) => location.pathname.replace(/\/+$/, '') === to);
   const photosActive = location.pathname === '/photos' || location.pathname.startsWith('/photos/');
 
   return (
-    <header className="cut-nav" data-menu-open={menuOpen ? 'true' : 'false'}>
+    <header
+      className="cut-nav cinema-nav"
+      data-home={home}
+      data-cover={home && !scrolled}
+      data-menu-open={menuOpen}
+    >
       <nav className="cut-nav__bar studio-wrap" aria-label="Primary navigation">
         <Link className="cut-nav__brand" to="/" aria-label="Jack Miller Media home">
-          <span className="cut-nav__brand-mark" aria-hidden="true">
-            <span>JM</span>
-          </span>
-          <span className="cut-nav__brand-copy">
-            <strong>Jack Miller</strong>
-            <small>Film · Photo · Visuals</small>
-          </span>
+          <span className="cut-nav__brand-copy">Jack Miller</span>
           <PumpkinMark className="halloween-nav-pumpkin" />
           <HollyMark className="christmas-nav-holly" />
           <BirthdaySun className="birthday-nav-sun" />
@@ -270,12 +327,6 @@ const Navbar = () => {
 
         <div className="cut-nav__desktop">
           <div className="cut-nav__links">
-            {primaryLinks.slice(0, 1).map((item) => (
-              <NavLink key={item.to} className={activeLinkClass} end={item.end} to={item.to}>
-                {item.label}
-              </NavLink>
-            ))}
-
             <div
               className="cut-nav__photos"
               ref={desktopPhotosRef}
@@ -315,55 +366,35 @@ const Navbar = () => {
                   aria-label="Photo collection selector"
                 >
                   <div className="cut-nav__photo-menu-head">
-                    <span>
-                      <b>Photography</b>
-                      <small>Browse all photos or choose a collection</small>
-                    </span>
-                    <Link to="/photos" onClick={() => setDesktopPhotosOpen(false)}>Open photo gallery ↗</Link>
+                    <b>Photography</b>
+                    <Link to="/photos" onClick={() => setDesktopPhotosOpen(false)}>Open photo gallery</Link>
                   </div>
                   <div className="cut-nav__photo-menu-grid">
                     {photoLinks.map((item, index) => (
                       <NavLink
                         key={item.to}
                         ref={index === 0 ? desktopPhotosFirstLinkRef : undefined}
-                        className={({ isActive }) =>
-                          `cut-nav__photo-item cut-nav__photo-item--${item.tone}${isActive ? ' is-active' : ''}`
-                        }
+                        className="collection-entry"
                         to={item.to}
                         onClick={() => setDesktopPhotosOpen(false)}
                       >
-                        <PhotoMenuArtwork item={item} />
-                        <span className="cut-nav__photo-item-copy">
-                          <span className="cut-nav__photo-number">{item.number}</span>
-                          <strong>{item.label}</strong>
-                          <small>{item.note}</small>
-                        </span>
-                        <span className="cut-nav__photo-arrow" aria-hidden="true">↗</span>
+                        <PhotoMenuEntry item={item} />
                       </NavLink>
                     ))}
                   </div>
-                  <p className="cut-nav__photo-menu-foot">
-                    <span>Jack Miller archive</span>
-                    <span>Still / moving / wild</span>
-                  </p>
                 </div>
               ) : null}
             </div>
 
-            {primaryLinks.slice(1).map((item) => (
-              <NavLink key={item.to} className={activeLinkClass} end={item.end} to={item.to}>
-                {item.label}
-              </NavLink>
-            ))}
-
-            <div className="cut-nav__fmp" ref={desktopFmpRef}>
+            <div className="cut-nav__fmp" ref={desktopFmpRef} onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setDesktopFmpOpen(false);
+            }}>
               <button
                 ref={desktopFmpButtonRef}
                 className={`cut-nav__link cut-nav__fmp-toggle${fmpActive ? ' cut-nav__link--active' : ''}`}
                 type="button"
                 aria-expanded={desktopFmpOpen}
                 aria-controls="desktop-fmp-menu"
-                aria-haspopup="menu"
                 onClick={() => {
                   setDesktopPhotosOpen(false);
                   setDesktopFmpOpen((current) => !current);
@@ -376,18 +407,18 @@ const Navbar = () => {
                   }
                 }}
               >
-                FMP
+                Films
                 <span aria-hidden="true">{desktopFmpOpen ? '−' : '+'}</span>
               </button>
 
               {desktopFmpOpen ? (
-                <div id="desktop-fmp-menu" className="cut-nav__fmp-menu" role="menu" aria-label="FMP projects">
+                <div id="desktop-fmp-menu" className="cut-nav__fmp-menu" role="region" aria-label="Final major projects">
+                  <p className="cut-menu__section-head">Final Major Projects</p>
                   {fmpLinks.map((item, index) => (
                     <NavLink
                       key={item.to}
                       ref={index === 0 ? desktopFmpFirstLinkRef : undefined}
                       className="cut-nav__fmp-item"
-                      role="menuitem"
                       to={item.to}
                       state={item.state}
                       onClick={() => setDesktopFmpOpen(false)}
@@ -403,21 +434,23 @@ const Navbar = () => {
                 </div>
               ) : null}
             </div>
+            <NavLink className={activeLinkClass} to="/about">About</NavLink>
+            <NavLink className={activeLinkClass} to="/contact">Contact</NavLink>
           </div>
-
-          <PreferenceTriggers beforeOpen={() => { setDesktopPhotosOpen(false); setDesktopFmpOpen(false); }} />
-          <NavLink className="cut-nav__contact" to="/contact">
-            Start a project <span aria-hidden="true">↗</span>
-          </NavLink>
         </div>
 
         <button
+          ref={menuButtonRef}
           className="cut-nav__menu-button"
           type="button"
           aria-expanded={menuOpen}
           aria-controls="cut-room-menu"
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          onClick={() => setMenuOpen((current) => !current)}
+          onClick={() => {
+            setDesktopPhotosOpen(false);
+            setDesktopFmpOpen(false);
+            setMenuOpen((current) => !current);
+          }}
         >
           <span>{menuOpen ? 'Close' : 'Menu'}</span>
           <span className="cut-nav__menu-icon" aria-hidden="true">
@@ -427,126 +460,108 @@ const Navbar = () => {
         </button>
       </nav>
 
-      {menuOpen ? (
-        <div
-          id="cut-room-menu"
-          ref={menuRef}
-          className="cut-menu"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="cut-menu-title"
-        >
-          <div className="cut-menu__top studio-wrap">
-            <p id="cut-menu-title">The Cut Room / Site Index</p>
-            <button ref={menuCloseRef} className="cut-menu__close" type="button" onClick={closeMenu}>
-              Close <span aria-hidden="true">×</span>
-            </button>
-          </div>
-
-          <div className="cut-menu__body studio-wrap">
-            <PreferenceTriggers className="visitor-preference-triggers--mobile" beforeOpen={closeMenu} />
-            <nav className="cut-menu__primary" aria-label="Mobile navigation">
-              {primaryLinks.slice(0, 1).map((item) => (
-                <NavLink
-                  key={item.to}
-                  className={mobileLinkClass}
-                  end={item.end}
-                  to={item.to}
-                  onClick={closeMenu}
-                >
-                  <span className="cut-menu__number" aria-hidden="true">
-                    01
-                  </span>
-                  <span>{item.label}</span>
-                  <span className="cut-menu__arrow" aria-hidden="true">↗</span>
-                </NavLink>
-              ))}
-
-              <button
-                className={`cut-menu__link cut-menu__photo-toggle${photosActive ? ' cut-menu__link--active' : ''}`}
-                type="button"
-                aria-expanded={mobilePhotosOpen}
-                aria-controls="mobile-photo-choices"
-                onClick={() => setMobilePhotosOpen((current) => !current)}
-              >
-                <span className="cut-menu__number" aria-hidden="true">02</span>
-                <span>Photos</span>
-                <span className="cut-menu__arrow" aria-hidden="true">{mobilePhotosOpen ? '−' : '+'}</span>
-              </button>
-
-              {mobilePhotosOpen ? (
-                <div id="mobile-photo-choices" className="cut-menu__photo-panel">
-                  <Link className="cut-menu__photo-home" to="/photos" onClick={closeMenu}>
-                    Photo home <span aria-hidden="true">→</span>
-                  </Link>
-                  {photoLinks.map((item) => (
-                    <NavLink
-                      key={item.to}
-                      className={({ isActive }) =>
-                        `cut-menu__photo-choice cut-menu__photo-choice--${item.tone}${isActive ? ' is-active' : ''}`
-                      }
-                      to={item.to}
-                      onClick={closeMenu}
-                    >
-                      <PhotoMenuArtwork item={item} />
-                      <span className="cut-menu__photo-choice-copy">
-                        <span>{item.number}</span>
-                        <strong>{item.label}</strong>
-                        <small>{item.note}</small>
-                      </span>
-                      <span className="cut-menu__photo-choice-arrow" aria-hidden="true">↗</span>
-                    </NavLink>
-                  ))}
-                </div>
-              ) : null}
-
-              {primaryLinks.slice(1).map((item, index) => (
-                <NavLink
-                  key={item.to}
-                  className={mobileLinkClass}
-                  end={item.end}
-                  to={item.to}
-                  onClick={closeMenu}
-                >
-                  <span className="cut-menu__number" aria-hidden="true">
-                    {String(index + 3).padStart(2, '0')}
-                  </span>
-                  <span>{item.label}</span>
-                  <span className="cut-menu__arrow" aria-hidden="true">↗</span>
-                </NavLink>
-              ))}
-            </nav>
-
-            <section className="cut-menu__fmp" aria-labelledby="mobile-fmp-title">
-              <div className="cut-menu__section-head">
-                <p id="mobile-fmp-title">Final Major Projects</p>
-                <span>Archive 02</span>
-              </div>
-              {fmpLinks.map((item) => (
-                <NavLink
-                  key={item.to}
-                  className="cut-menu__project"
-                  to={item.to}
-                  state={item.state}
-                  onClick={closeMenu}
-                >
-                  <strong>{item.label}</strong>
-                  <span>{item.note}</span>
-                </NavLink>
-              ))}
-              <span className="cut-menu__project cut-menu__project--disabled" aria-disabled="true">
-                <strong>Level 3 · Year 2</strong>
-                <span>Page under development</span>
-              </span>
-            </section>
-          </div>
-
-          <div className="cut-menu__foot studio-wrap">
-            <span>Creative media portfolio · 2026</span>
-            <Link to="/contact" onClick={closeMenu}>Contact Jack <span aria-hidden="true">→</span></Link>
-          </div>
+      {/* Keep the helper conversation when the index closes. */}
+      <div
+        hidden={!menuOpen}
+        id="cut-room-menu"
+        ref={menuRef}
+        className="cut-menu"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Site index"
+      >
+        <div className="cut-menu__top studio-wrap">
+          <p className="cut-nav__brand-copy">Jack Miller</p>
+          <button ref={menuCloseRef} className="cut-menu__close" type="button" onClick={closeMenu}>
+            Close <span aria-hidden="true">×</span>
+          </button>
         </div>
-      ) : null}
+
+        <div className="cut-menu__body studio-wrap">
+          <nav className="cut-menu__primary" aria-label="Site navigation">
+            {primaryLinks.slice(0, 1).map((item) => (
+              <NavLink
+                key={item.to}
+                className={mobileLinkClass}
+                end={item.end}
+                to={item.to}
+                onClick={closeMenu}
+              >
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+
+            <button
+              className={`cut-menu__link cut-menu__photo-toggle${photosActive ? ' cut-menu__link--active' : ''}`}
+              type="button"
+              aria-expanded={mobilePhotosOpen}
+              aria-controls="mobile-photo-choices"
+              onClick={() => setMobilePhotosOpen((current) => !current)}
+            >
+              <span>Photos</span>
+              <span className="cut-menu__arrow" aria-hidden="true">{mobilePhotosOpen ? '−' : '+'}</span>
+            </button>
+
+            {mobilePhotosOpen ? (
+              <div id="mobile-photo-choices" className="cut-menu__photo-panel">
+                <Link className="cut-menu__photo-home" to="/photos" onClick={closeMenu}>
+                  Open photo gallery
+                </Link>
+                {photoLinks.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    className="collection-entry"
+                    to={item.to}
+                    onClick={closeMenu}
+                  >
+                    <PhotoMenuEntry item={item} />
+                  </NavLink>
+                ))}
+              </div>
+            ) : null}
+
+            {primaryLinks.slice(1).map((item) => (
+              <NavLink
+                key={item.to}
+                className={mobileLinkClass}
+                end={item.end}
+                to={item.to}
+                onClick={closeMenu}
+              >
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+            <NavLink className={mobileLinkClass} to="/contact" onClick={closeMenu}>Contact</NavLink>
+          </nav>
+
+          <section className="cut-menu__fmp" aria-labelledby="mobile-fmp-title">
+            <div className="cut-menu__section-head">
+              <p id="mobile-fmp-title">Final Major Projects</p>
+            </div>
+            {fmpLinks.map((item) => (
+              <NavLink
+                key={item.to}
+                className="cut-menu__project"
+                to={item.to}
+                state={item.state}
+                onClick={closeMenu}
+              >
+                <strong>{item.label}</strong>
+                <span>{item.note}</span>
+              </NavLink>
+            ))}
+            <span className="cut-menu__project cut-menu__project--disabled" aria-disabled="true">
+              <strong>Level 3 · Year 2</strong>
+              <span>Page under development</span>
+            </span>
+          </section>
+        </div>
+
+        <div className="cut-menu__foot studio-wrap">
+          <PreferenceTriggers className="visitor-preference-triggers--mobile" beforeOpen={closeMenu} />
+          <HelperLauncher menuOpen={menuOpen} />
+        </div>
+      </div>
     </header>
   );
 };

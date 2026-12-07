@@ -43,6 +43,12 @@ const ImageLightbox = ({ image, images, initialIndex = 0, onClose }) => {
   ));
   const hasMultipleImages = gallery.length > 1;
   const currentImage = gallery[currentIndex];
+  // Keep the keyboard handler current without resetting focus and scroll
+  // locks on every frame change.
+  const dismiss = useRef();
+  React.useLayoutEffect(() => {
+    dismiss.current = () => onClose(currentIndex);
+  }, [onClose, currentIndex]);
 
   const showPrevious = useCallback(() => {
     setCurrentIndex((index) => (index - 1 + gallery.length) % gallery.length);
@@ -75,7 +81,7 @@ const ImageLightbox = ({ image, images, initialIndex = 0, onClose }) => {
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        dismiss.current();
         return;
       }
 
@@ -129,7 +135,7 @@ const ImageLightbox = ({ image, images, initialIndex = 0, onClose }) => {
       window.scrollTo(0, scrollY);
       if (opener instanceof HTMLElement) opener.focus();
     };
-  }, [gallery.length, hasMultipleImages, onClose, showNext, showPrevious]);
+  }, [gallery.length, hasMultipleImages, showNext, showPrevious]);
 
   const handleTouchStart = (event) => {
     if (!hasMultipleImages || event.touches.length !== 1) return;
@@ -154,7 +160,7 @@ const ImageLightbox = ({ image, images, initialIndex = 0, onClose }) => {
   if (!currentImage || typeof document === 'undefined') return null;
 
   return createPortal(
-    <div className="image-lightbox" role="presentation" onMouseDown={onClose}>
+    <div className="image-lightbox" role="presentation" onMouseDown={() => dismiss.current()}>
       <div
         className="image-lightbox__dialog"
         ref={dialogRef}
@@ -167,7 +173,7 @@ const ImageLightbox = ({ image, images, initialIndex = 0, onClose }) => {
           <span>
             Contact print / {String(currentIndex + 1).padStart(2, '0')} of {String(gallery.length).padStart(2, '0')}
           </span>
-          <button type="button" onClick={onClose}>Close <span aria-hidden="true">×</span></button>
+          <button type="button" onClick={() => dismiss.current()}>Close <span aria-hidden="true">×</span></button>
         </div>
         <div
           className="image-lightbox__stage"

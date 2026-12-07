@@ -78,8 +78,6 @@ body.season-birthday .birthday-hero-cake {
   filter: drop-shadow(0 7px 9px rgba(81, 65, 55, 0.18));
 }
 body.season-birthday .birthday-nav-sun { display: block; width: 2rem; flex: 0 0 auto; }
-body.season-birthday .cut-nav::before { background: rgba(255, 242, 220, 0.96); border-color: rgba(103, 82, 156, 0.3); }
-body.season-birthday .cut-nav__brand-copy small { color: var(--ink-muted); }
 body.season-birthday .cut-hero__title span:nth-child(2) { color: var(--violet); text-shadow: 3px 3px 0 #dcc9b2; }
 body.season-birthday .tape-label { background: var(--acid); color: var(--ink); }
 body.season-birthday .cut-hero__photo { box-shadow: 0 0 0 2px var(--ink), 12px 12px 0 #c4b3dc; }
@@ -115,11 +113,9 @@ body.season-birthday .cut-hero__art::before {
   transform: rotate(2deg);
 }
 body.season-birthday .page-hero { background: radial-gradient(ellipse at 100% 0, rgba(196, 179, 220, 0.17), transparent 65%); }
-body.season-birthday .site-footer { background: radial-gradient(ellipse at 90% 100%, #594866, transparent 70%), var(--ink); }
 body.season-birthday .slate-stat:nth-child(2) strong,
 body.season-birthday .slate-stat:nth-child(4) strong,
-body.season-birthday .about-scene__copy h2 em,
-body.season-birthday .site-footer__availability em { color: #f0cdb5; }
+body.season-birthday .about-scene__copy h2 em { color: #f0cdb5; }
 
 @media (max-width: 56rem) {
   body.season-birthday .cut-hero { padding-bottom: 4rem; }

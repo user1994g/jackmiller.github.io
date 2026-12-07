@@ -14,14 +14,32 @@ export const films = [
 
 const FilmProgramme = () => (
   <section className="film-list studio-wrap" id="films" aria-labelledby="film-programme-title">
-    <h2 id="film-programme-title">Short films</h2>
+    <header className="film-list__heading">
+      <h2 id="film-programme-title">Short films</h2>
+      <svg className="programme-reels" viewBox="0 0 134 54" fill="none" aria-hidden="true" focusable="false">
+        <path d="M24 7h82M24 45l28 5h26l28-5" stroke="currentColor" />
+        {[25, 107].map((x, i) => (
+          <g key={x} transform={`translate(${x} 26)`}>
+            <circle r="21" fill="var(--paper)" stroke="currentColor" />
+            <g className="programme-reels__wheel">
+              <circle r="19" fill="currentColor" />
+              {[0, 72, 144, 216, 288].map(a => (
+                <circle key={a} cy="-11" r="4.5" fill="var(--paper)" transform={`rotate(${a + i * 35})`} />
+              ))}
+              <path d="M0-18v5" stroke="var(--poppy)" strokeWidth="2" />
+            </g>
+            <circle r="2.5" fill="var(--paper)" />
+          </g>
+        ))}
+      </svg>
+    </header>
     {films.map(({ title, path, level, synopsis, still, alt, time }) => (
       <Link key={path} to={path}>
         <span className="film-list__still">
           <img src={still} width="1600" height="900" alt={alt} loading="lazy" />
           <i className="play-mark" aria-hidden="true" />
         </span>
-        <div>
+        <div className="film-list__credit">
           <h3>{title}</h3>
           <p>{synopsis}</p>
           <small>FMP · {level}</small>

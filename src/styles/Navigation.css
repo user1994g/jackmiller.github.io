@@ -9,7 +9,8 @@
 }
 .cinema-nav[data-cover=true] .cut-nav__link,
 .cinema-nav[data-cover=true] .cut-nav__menu-button { color: inherit; }
-.cinema-nav[data-home=true] .studio-wrap { width: 100%; }
+/* Keep the masthead and its open menu aligned on every route. */
+.cinema-nav .studio-wrap { width: 100%; }
 .cinema-nav .cut-nav__bar { gap: var(--nav-gap); }
 .cinema-nav .cut-nav__brand { min-height: 2.75rem; }
 .cinema-nav .cut-nav__brand-copy {

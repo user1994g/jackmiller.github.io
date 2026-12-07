@@ -313,7 +313,6 @@ const Navbar = () => {
   return (
     <header
       className="cut-nav cinema-nav"
-      data-home={home}
       data-cover={home && !scrolled}
       data-menu-open={menuOpen}
     >
